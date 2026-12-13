@@ -1,0 +1,1752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14191D">
+<title>Site Expense — Voice Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --slate:#14191D; --slate2:#1E252B; --concrete:#F2F1ED; --panel:#FFFFFF;
+  --rule:#D9D7D0; --ink:#14191D; --muted:#6E7379;
+  --hivis:#FFCE1F; --hivis-dk:#C99B00; --signal:#D7263D; --ok:#2E7D32;
+  --sans:'Archivo',ui-sans-serif,system-ui,'Segoe UI',Roboto,sans-serif;
+  --cond:'Barlow Condensed','Archivo Narrow',ui-sans-serif,system-ui,sans-serif;
+  --urdu:'Noto Nastaliq Urdu',ui-sans-serif,system-ui;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{background:var(--concrete);color:var(--ink);font-family:var(--sans);font-size:16px;
+  padding-bottom:86px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+.num{font-family:var(--cond);font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.urdu{font-family:var(--urdu);direction:rtl}
+.hidden{display:none !important}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--panel);
+  border:1.5px solid var(--rule);border-radius:4px;padding:12px;width:100%}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--slate);box-shadow:0 0 0 3px rgba(255,206,31,.45)}
+
+/* ---------- board header ---------- */
+header{background:var(--slate);color:#fff}
+.brand{display:flex;align-items:center;gap:10px;padding:16px 0 14px}
+.brand h1{font-family:var(--cond);font-size:21px;font-weight:700;margin:0;flex:1;
+  letter-spacing:.02em;text-transform:none}
+.mark{width:22px;height:22px;flex:none;background:var(--hivis);
+  clip-path:polygon(0 0,100% 0,100% 100%)}
+.ghostbtn{background:transparent;border:1.5px solid rgba(255,255,255,.3);color:#fff;
+  padding:7px 12px;border-radius:3px;font-size:13.5px;font-weight:600}
+.ghostbtn:active{background:rgba(255,255,255,.12)}
+.sitestrip{display:flex;align-items:flex-end;gap:12px;padding-bottom:16px}
+.sitestrip .nm{font-family:var(--cond);font-size:24px;font-weight:700;line-height:1.05}
+.sitestrip .sub{font-size:12.5px;color:rgba(255,255,255,.62);margin-top:3px}
+.sitestrip .sub b{color:var(--hivis);font-weight:600}
+.tape{height:9px;background:
+  repeating-linear-gradient(90deg,var(--hivis) 0 2px,transparent 2px 11px) 0 0/100% 5px no-repeat,
+  var(--slate2)}
+
+/* ---------- tabs ---------- */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--slate);
+  display:flex;border-top:1px solid rgba(255,255,255,.1);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{flex:1;background:none;border:none;color:rgba(255,255,255,.55);padding:11px 6px 13px;
+  display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;
+  border-top:3px solid transparent}
+.tabs button.on{color:#fff;border-top-color:var(--hivis)}
+.tabs svg{width:22px;height:22px;fill:currentColor}
+
+/* ---------- today hero ---------- */
+.today{background:var(--slate);color:#fff;padding:22px 18px 20px;margin-top:0}
+.today .lab{font-size:12.5px;color:rgba(255,255,255,.6);letter-spacing:.01em}
+.today .big{font-family:var(--cond);font-size:62px;font-weight:700;line-height:.92;margin:6px 0 2px;
+  font-variant-numeric:tabular-nums}
+.today .big small{font-size:22px;color:var(--hivis);margin-right:8px;font-weight:600}
+.today .meta{font-size:13px;color:rgba(255,255,255,.62)}
+.today .strip{display:flex;gap:18px;margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.14)}
+.today .strip div{flex:1}
+.today .strip .v{font-family:var(--cond);font-size:21px;font-weight:700}
+.today .strip .k{font-size:11.5px;color:rgba(255,255,255,.55);margin-top:1px}
+
+/* ---------- surfaces ---------- */
+.block{background:var(--panel);border:1.5px solid var(--rule);margin-top:16px;padding:16px}
+.block.flush{padding:0}
+h2{font-family:var(--cond);font-size:17px;font-weight:700;margin:0 0 12px;letter-spacing:.01em}
+.sub{color:var(--muted);font-size:13.5px;line-height:1.5;margin:0}
+
+/* ---------- mic ---------- */
+.capture{text-align:center;padding:26px 16px 20px;background:var(--panel);
+  border:1.5px solid var(--rule);border-top:none}
+#mic{width:168px;height:168px;border-radius:50%;border:none;background:var(--hivis);
+  color:var(--slate);display:inline-flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:6px;font-family:var(--cond);font-size:17px;font-weight:700;
+  box-shadow:0 0 0 10px rgba(255,206,31,.22);transition:transform .1s,box-shadow .2s}
+#mic:active{transform:scale(.97)}
+#mic.rec{background:var(--signal);color:#fff;box-shadow:0 0 0 0 rgba(215,38,61,.5);
+  animation:ping 1.25s cubic-bezier(.3,0,.2,1) infinite}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(215,38,61,.5)}100%{box-shadow:0 0 0 34px rgba(215,38,61,0)}}
+#mic svg{width:44px;height:44px;fill:currentColor}
+@media (prefers-reduced-motion:reduce){#mic.rec{animation:none;box-shadow:0 0 0 10px rgba(215,38,61,.35)}}
+#live{min-height:24px;font-weight:600;font-size:16px;margin:16px 0 4px;line-height:1.45}
+.counting{display:inline-block;margin-top:9px;background:var(--slate);color:var(--hivis);
+  font-family:var(--cond);font-size:14px;font-weight:700;padding:5px 11px;letter-spacing:.02em}
+.quick{display:flex;gap:10px;margin-top:16px}
+.quick button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--concrete);border:1.5px solid var(--rule);border-radius:3px;
+  padding:13px 8px;font-size:14.5px;font-weight:600;color:var(--ink)}
+
+/* ---------- ledger rows ---------- */
+.ledger{padding:0 16px}
+.lrow{display:flex;align-items:baseline;gap:12px;padding:13px 0;border-bottom:1px solid var(--rule)}
+.lrow:last-child{border-bottom:none}
+.swatch{width:11px;height:11px;flex:none;align-self:center}
+.lrow .t{flex:1;min-width:0}
+.lrow .t b{font-weight:600;font-size:15px;display:block}
+.lrow .t span{color:var(--muted);font-size:12.5px}
+.lrow .a{font-family:var(--cond);font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+.sep{color:var(--rule);padding:0 5px}
+
+/* ---------- forms / review ---------- */
+.lbl{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:5px}
+.f{margin-bottom:12px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g3{display:grid;grid-template-columns:.8fr 1fr 1.25fr;gap:8px}
+.btn{width:100%;border:1.5px solid var(--slate);background:var(--panel);color:var(--ink);
+  border-radius:3px;padding:14px 12px;font-size:15px;font-weight:600;display:flex;
+  align-items:center;justify-content:center;gap:8px}
+.btn:active{background:var(--concrete)}
+.btn-go{background:var(--slate);border-color:var(--slate);color:#fff}
+.btn-go:active{background:#000}
+.btn-hv{background:var(--hivis);border-color:var(--hivis-dk);color:var(--slate);font-weight:700}
+.btn-q{border-color:var(--rule);color:var(--muted)}
+.btn-dang{border-color:#E8A3AC;color:var(--signal);background:var(--panel)}
+.btn-sm{padding:10px 12px;font-size:13.5px;width:auto}
+.rowc-need{border-color:var(--signal);background:#FFF4F5}
+.rowc-need .needamt{display:block;color:var(--signal);font-size:12.5px;font-weight:700;margin-top:8px}
+.needamt{display:none}
+.rowc{border:1.5px solid var(--rule);padding:12px;margin-bottom:10px;background:var(--concrete)}
+.rowhd{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.idx{width:26px;height:26px;flex:none;color:var(--slate);font-family:var(--cond);font-size:15px;
+  font-weight:700;display:flex;align-items:center;justify-content:center}
+.flag{display:inline-block;padding:4px 9px;font-size:12px;font-weight:700;border-radius:2px}
+.flag-ok{background:#E3F2E5;color:var(--ok)}
+.flag-chk{background:var(--hivis);color:var(--slate)}
+.heard{background:var(--concrete);border-left:3px solid var(--hivis);padding:10px 12px;
+  font-size:14.5px;color:var(--muted)}
+
+/* ---------- totals ---------- */
+.tline{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 0;font-size:14.5px}
+.tline b{font-family:var(--cond);font-size:17px;font-variant-numeric:tabular-nums}
+.tgrand{border-top:2px solid var(--slate);margin-top:10px;padding-top:12px;font-weight:700}
+.tgrand span:last-child{font-family:var(--cond);font-size:23px;font-weight:700}
+.ghead{display:flex;align-items:center;gap:8px;margin:16px 0 2px;font-size:13px;font-weight:700}
+.ghead i{width:10px;height:10px;display:block;flex:none}
+.ghead b{margin-left:auto;font-family:var(--cond);font-size:16px;font-weight:700}
+
+/* ---------- gauge ---------- */
+.gauge{height:16px;background:var(--concrete);border:1.5px solid var(--rule);overflow:hidden}
+.gauge i{display:block;height:100%;background:var(--ok);transition:width .4s}
+.gauge i.warn{background:var(--hivis)}
+.gauge i.over{background:repeating-linear-gradient(45deg,var(--signal) 0 7px,#8E1526 7px 14px)}
+
+/* ---------- site picker ---------- */
+.pick{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--panel);
+  border:1.5px solid var(--rule);border-left:5px solid var(--slate);padding:16px 14px;margin-bottom:10px}
+.pick:active{border-left-color:var(--hivis);background:#fff}
+.pick .nm{font-family:var(--cond);font-size:20px;font-weight:700;line-height:1.1}
+.pick .mt{color:var(--muted);font-size:12.5px;margin-top:2px}
+.pick .amt{margin-left:auto;font-family:var(--cond);font-size:21px;font-weight:700;font-variant-numeric:tabular-nums}
+.pick .chev{color:var(--rule);font-size:24px;flex:none}
+
+/* ---------- bench ---------- */
+.bench{display:flex;align-items:center;gap:10px;padding:9px 0;font-size:13.5px}
+.bench .bn{width:36%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.bench .bb{flex:1;height:12px;background:var(--concrete);border:1px solid var(--rule)}
+.bench .bb i{display:block;height:100%;background:var(--slate)}
+.bench .bb i.over{background:var(--signal)}
+.bench .bv{font-family:var(--cond);font-size:16px;font-weight:700;white-space:nowrap}
+
+/* ---------- misc ---------- */
+.empty{color:var(--muted);text-align:center;padding:26px 12px;font-size:14px;line-height:1.6}
+.chip{font-size:12px;font-weight:700;background:var(--concrete);border:1px solid var(--rule);
+  color:var(--muted);padding:3px 8px}
+.note{background:#FFF8DB;border-left:3px solid var(--hivis);padding:11px 13px;font-size:13px;line-height:1.5;margin-top:14px}
+.manage{display:flex;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--rule)}
+.xbtn{background:var(--panel);border:1.5px solid #E8A3AC;color:var(--signal);padding:10px 13px;
+  font-weight:700;flex:none;font-size:13.5px;border-radius:3px}
+.xbtn.safe{border-color:var(--rule);color:var(--muted)}
+.xbtn.armed{background:var(--signal);border-color:var(--signal);color:#fff}
+.xbtn.go{background:var(--slate);border-color:var(--slate);color:#fff}
+.person{border:1.5px solid var(--rule);padding:12px;margin-bottom:10px;background:var(--panel)}
+.person .ph{display:flex;align-items:center;gap:10px}
+.person .pn{flex:1;min-width:0}
+.person .pn b{font-weight:700;font-size:15px;display:block}
+.person .pn span{color:var(--muted);font-size:12.5px}
+.person select{width:auto;padding:7px 10px;font-size:13.5px}
+.sitetick{display:flex;align-items:center;gap:9px;padding:7px 0;font-size:14px;border-top:1px solid var(--rule);margin-top:4px}
+.sitetick input{width:20px;height:20px;accent-color:var(--slate);flex:none}
+.archrow{display:flex;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--rule)}
+.archrow .nm{flex:1;font-size:14.5px;font-weight:600}
+.toast{position:fixed;left:16px;right:16px;bottom:90px;background:var(--slate);color:#fff;
+  padding:13px 15px;display:flex;align-items:center;gap:14px;z-index:60;font-size:14px;
+  max-width:528px;margin:0 auto;border-left:4px solid var(--hivis)}
+.toast button{background:var(--hivis);color:var(--slate);border:none;padding:8px 13px;font-weight:700;flex:none}
+.thumb{width:100%;max-height:200px;object-fit:cover;border:1.5px solid var(--rule);margin-top:8px;display:block}
+.rpt table{width:100%;border-collapse:collapse;font-size:13.5px}
+.rpt th{text-align:left;font-size:12px;color:var(--muted);border-bottom:1.5px solid var(--slate);padding:7px 4px;font-weight:600}
+.rpt td{padding:8px 4px;border-bottom:1px solid var(--rule);vertical-align:top}
+.rpt td.n{text-align:right;font-family:var(--cond);font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.rpt .ur{font-size:12px;color:var(--muted)}
+.sheet{position:fixed;inset:0;background:rgba(20,25,29,.55);z-index:70;display:flex;align-items:flex-end}
+.sheet .inner{background:var(--panel);width:100%;max-width:560px;margin:0 auto;padding:18px 16px 24px;
+  max-height:92vh;overflow:auto;border-top:4px solid var(--hivis)}
+.sheet h2{margin-bottom:14px}
+.hist{border-left:2px solid var(--rule);padding-left:12px;margin-top:4px}
+.hist div{font-size:12.5px;color:var(--muted);padding:4px 0}
+.switch{display:flex;align-items:center;gap:10px;padding:12px 0;font-size:14.5px;font-weight:600}
+.switch input{width:22px;height:22px;accent-color:var(--slate);flex:none}
+.lrow{cursor:pointer}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:22px 16px 0;line-height:1.6}
+#printArea{display:none}
+@media print{
+  body{background:#fff;padding:0}
+  body>header,body>.wrap,.tabs,#toast{display:none !important}
+  #printArea{display:block !important;padding:20px;font-size:12pt;font-family:var(--sans)}
+  #printArea table{width:100%;border-collapse:collapse}
+  #printArea th,#printArea td{border-bottom:1px solid #ccc;padding:7px 4px;text-align:left}
+  #printArea td.n{text-align:right}
+}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <span class="mark"></span>
+      <h1 id="appTitle">Site Expense</h1>
+      <button class="ghostbtn" id="langBtn">اردو</button>
+      <button class="ghostbtn hidden" id="outBtn">Sign out</button>
+    </div>
+    <div class="sitestrip hidden" id="siteStrip">
+      <div style="flex:1;min-width:0">
+        <div class="nm" id="siteBarName"></div>
+        <div class="sub" id="siteBarSub"></div>
+      </div>
+      <button class="ghostbtn" id="changeSiteBtn"><span id="changeTxt">Switch</span></button>
+    </div>
+  </div>
+  <div class="tape"></div>
+</header>
+
+<!-- ============ SITES ============ -->
+<div id="authScreen" class="wrap hidden">
+  <div class="block" style="margin-top:28px">
+    <h2 id="authTitle">Sign in</h2>
+    <p class="sub" style="margin-bottom:14px" id="authSub">Use the account your supervisor set up for you.</p>
+    <div class="f hidden" id="auNameWrap"><label class="lbl">Your name</label><input id="auName" placeholder="Ahmed Raza"></div>
+    <div class="f"><label class="lbl">Email</label><input id="auEmail" type="email" autocomplete="username" placeholder="name@example.com"></div>
+    <div class="f"><label class="lbl">Password</label><input id="auPass" type="password" autocomplete="current-password"></div>
+    <button class="btn btn-hv" id="auGo">Sign in</button>
+    <p class="sub" id="auMsg" style="margin-top:12px;color:var(--signal)"></p>
+    <button class="btn btn-q" id="auSwitch" style="margin-top:10px">Create an account</button>
+  </div>
+</div>
+
+<div id="siteScreen" class="wrap">
+  <div class="block" id="whoCard">
+    <h2 id="whoTitle">Who is recording?</h2>
+    <div style="display:flex;gap:10px">
+      <input id="whoName" placeholder="Your name" autocomplete="name">
+      <button class="btn btn-hv btn-sm" id="whoSave">Save</button>
+    </div>
+    <p class="sub" style="margin-top:9px" id="whoTip">Your name goes on every entry and on the daily report.</p>
+  </div>
+
+  <div class="block">
+    <div style="display:flex;align-items:center;margin-bottom:12px">
+      <h2 style="flex:1;margin:0" id="pickTitle">Your sites</h2>
+      <button class="btn btn-q btn-sm" id="editToggle">Edit</button>
+    </div>
+    <div id="siteList"></div>
+    <button class="btn btn-go" id="newSiteBtn" style="margin-top:4px">＋ <span id="newSiteTxt">Add a site</span></button>
+    <div class="tline tgrand"><span id="allTxt">All sites</span><span id="allTotal">0</span></div>
+    <div id="archivedBox"></div>
+  </div>
+
+  <div class="block hidden" id="teamCard">
+    <h2 id="teamTitle">Team</h2>
+    <div id="teamList"></div>
+    <p class="sub" style="margin-top:12px" id="teamTip">A foreman makes his own account on the sign-in screen, then you tick the sites he may log to.</p>
+  </div>
+
+  <div class="block hidden" id="benchCard">
+    <h2 id="benchTitle">Cost per sq ft, site by site</h2>
+    <div id="benchList"></div>
+    <p class="sub" style="margin-top:10px" id="benchTip">Sites show here once covered area is entered.</p>
+  </div>
+</div>
+
+<!-- ============ SITE FORM ============ -->
+<div id="formScreen" class="wrap hidden">
+  <div class="block">
+    <h2 id="formTitle">Add a site</h2>
+    <div class="f"><label class="lbl" id="lfName">Site name</label><input id="sfName" placeholder="Main House — Gulshan"></div>
+    <div class="g2">
+      <div class="f"><label class="lbl" id="lfPlot">Plot, sq yd</label><input type="number" id="sfPlot" inputmode="decimal" placeholder="120"></div>
+      <div class="f"><label class="lbl" id="lfFloors">Floors</label><input type="number" id="sfFloors" inputmode="numeric" placeholder="2"></div>
+      <div class="f"><label class="lbl" id="lfLen">Length, ft</label><input type="number" id="sfLen" inputmode="decimal" placeholder="60"></div>
+      <div class="f"><label class="lbl" id="lfWid">Width, ft</label><input type="number" id="sfWid" inputmode="decimal" placeholder="30"></div>
+    </div>
+    <div class="f">
+      <label class="lbl" id="lfCovered">Covered area, sq ft</label>
+      <input type="number" id="sfCovered" inputmode="decimal" placeholder="3600">
+      <p class="sub" style="margin-top:7px" id="coveredTip">Every per-sq-ft figure divides by this. Fills itself from length × width × floors.</p>
+    </div>
+    <div class="f"><label class="lbl" id="lfBudget">Budget, PKR</label><input type="number" id="sfBudget" inputmode="numeric" placeholder="9000000"></div>
+    <div class="g2">
+      <div class="f"><label class="lbl" id="lfStart">Started</label><input type="date" id="sfStart"></div>
+      <div class="f"><label class="lbl" id="lfTarget">Target finish</label><input type="date" id="sfTarget"></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:4px">
+      <button class="btn btn-q" id="formCancel">Cancel</button>
+      <button class="btn btn-go" id="formSave">Save site</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ TAB 1 — RECORD ============ -->
+<div id="tabRecord" class="hidden">
+  <div class="wrap" style="padding:0">
+    <div class="today">
+      <div class="wrap" style="padding:0 2px">
+        <div class="lab" id="todayLab">Today</div>
+        <div class="big"><small>PKR</small><span id="todayAmt">0</span></div>
+        <div class="meta" id="todayMeta">Nothing recorded yet</div>
+        <div class="strip">
+          <div><div class="v" id="sSpent">0</div><div class="k" id="sSpentL">Site total</div></div>
+          <div><div class="v" id="sPsf">—</div><div class="k" id="sPsfL">per sq ft</div></div>
+          <div><div class="v" id="sPct">—</div><div class="k" id="sPctL">of budget</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap" style="padding:0 16px">
+    <div class="capture">
+      <button id="mic">
+        <svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12h-2z"/></svg>
+        <span id="micLabel">Hold to speak</span>
+      </button>
+      <div id="live"></div>
+      <p class="sub" id="hint">“4 mazdoor 2000 aur 4 mistri 4000”</p>
+      <div class="quick">
+        <button id="typeBtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M20 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zM5 8h2v2H5V8zm0 3h2v2H5v-2zm3-3h2v2H8V8zm0 3h2v2H8v-2zm-2 3h8v2H6v-2zm9 0h3v2h-3v-2zm0-3h2v2h-2v-2zm-3 0h2v2h-2v-2zm0-3h2v2h-2V8zm3 0h2v2h-2V8zm3 0h2v2h-2V8zm0 3h2v2h-2v-2z"/></svg> <span>Type it</span></button>
+        <button id="photoBtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M9 3L7.2 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11zm0 2a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg> <span>Add bill</span></button>
+      </div>
+      <input type="file" id="photoInput" accept="image/*" capture="environment" class="hidden">
+      <div id="photoHolder"></div>
+      <div id="typeHolder" class="hidden" style="margin-top:12px;text-align:left">
+        <textarea id="typeText" rows="2" placeholder="Type the expense…"></textarea>
+        <button class="btn btn-go" id="typeGo" style="margin-top:8px">Read it</button>
+      </div>
+      <div class="note" id="supportNote" style="display:none"></div>
+    </div>
+
+    <div class="block hidden" id="reviewCard">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+        <h2 style="margin:0;flex:1" id="reviewTitle">Check before saving</h2>
+        <span class="flag" id="confBadge"></span>
+      </div>
+      <div class="f"><div class="heard" id="heard"></div></div>
+      <div class="f" style="max-width:190px"><label class="lbl" id="lblDate">Date</label><input type="date" id="fDate"></div>
+      <div id="reviewRows"></div>
+      <button class="btn btn-q" id="addRowBtn">＋ <span id="addRowTxt">One more row</span></button>
+      <div class="tline tgrand"><span id="totTxt">Total</span><span id="reviewTotal">0</span></div>
+      <div id="reviewPhoto"></div>
+      <div style="display:flex;gap:10px;margin-top:14px">
+        <button class="btn btn-dang" id="cancelBtn">Discard</button>
+        <button class="btn btn-hv" id="saveBtn">Save</button>
+      </div>
+    </div>
+
+    <div class="block flush">
+      <div style="display:flex;align-items:center;gap:8px;padding:16px 16px 10px">
+        <h2 style="flex:1;margin:0" id="todayTitle">Today’s entries</h2>
+        <span class="chip" id="countPill">0</span>
+      </div>
+      <div class="ledger" id="list"></div>
+      <div style="padding:14px 16px 16px">
+        <button class="btn btn-q" id="goNumbers"><span id="goNumbersTxt">All entries and charts</span> →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ TAB 2 — NUMBERS ============ -->
+<div id="tabNumbers" class="wrap hidden">
+
+  <div class="block">
+    <h2 id="kpiTitle">Budget</h2>
+    <div class="tline"><span id="kSpentL">Spent so far</span><b id="kSpent">0</b></div>
+    <div class="tline"><span id="kBudgetL">Budget</span><b id="kBudget">—</b></div>
+    <div class="gauge" style="margin:10px 0 8px"><i id="gaugeBar" style="width:0%"></i></div>
+    <div class="tline" style="color:var(--muted);font-size:13px">
+      <span id="kPsfL2">Per sq ft</span><b id="kPsf2">—</b></div>
+    <div id="noDims" class="note hidden"></div>
+  </div>
+
+  <div class="block">
+    <h2 id="mixTitle">Where the money went</h2>
+    <div style="display:flex;align-items:center;gap:16px">
+      <div id="donut" style="flex:none"></div>
+      <div id="donutLegend" style="flex:1"></div>
+    </div>
+  </div>
+
+  <div class="block">
+    <h2 id="curveTitle">Spend over time</h2>
+    <div id="curve"></div>
+  </div>
+
+  <div class="block">
+    <h2 id="totalsTitle">Every category</h2>
+    <div id="totals"></div>
+  </div>
+
+  <div class="block">
+    <h2 id="rptTitle">Daily report</h2>
+    <div style="display:flex;gap:10px">
+      <input type="date" id="rptDate">
+      <button class="btn btn-q btn-sm" id="rptRefresh">↻</button>
+    </div>
+    <div id="rptBody"></div>
+    <label class="switch"><input type="checkbox" id="autoPdf"><span id="autoPdfTxt">Save a PDF every time I save entries</span></label>
+    <div style="display:flex;gap:10px;margin-top:12px">
+      <button class="btn btn-hv" id="rptShare"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 11.5 21 3l-8.5 18-2.2-7.3L3 11.5z"/></svg> <span id="rptShareTxt">Send</span></button>
+      <button class="btn btn-q" id="rptPrint"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M7 3h10v4H7V3zm12 6H5a3 3 0 0 0-3 3v5h4v4h12v-4h4v-5a3 3 0 0 0-3-3zm-3 10H8v-5h8v5z"/></svg> <span id="rptPrintTxt">PDF</span></button>
+      <button class="btn btn-q" id="rptCopy" aria-label="Copy report text"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M16 1H4a2 2 0 0 0-2 2v13h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg></button>
+    </div>
+  </div>
+
+  <div class="block flush">
+    <div style="padding:16px 16px 10px"><h2 style="margin:0" id="allEntriesTitle">All entries</h2></div>
+    <div class="ledger" id="allList"></div>
+    <div style="display:flex;gap:10px;padding:14px 16px 16px">
+      <button class="btn btn-q" id="csvBtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M16 1H4a2 2 0 0 0-2 2v13h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg> <span id="csvTxt">Copy CSV</span></button>
+      <button class="btn btn-q" id="refreshBtn">↻ <span id="refreshTxt">Refresh</span></button>
+    </div>
+  </div>
+</div>
+
+<div id="editSheet" class="sheet hidden"><div class="inner">
+  <h2 id="editTitle">Fix this entry</h2>
+  <div class="f"><label class="lbl" id="elCat">Category</label><select id="eCat"></select></div>
+  <div class="g3">
+    <div><label class="lbl" id="elQty">Qty</label><input type="number" id="eQty" inputmode="numeric"></div>
+    <div><label class="lbl" id="elRate">Rate</label><input type="number" id="eRate" inputmode="numeric"></div>
+    <div><label class="lbl" id="elAmt">Amount</label><input type="number" id="eAmt" inputmode="numeric" style="font-weight:700"></div>
+  </div>
+  <div class="g2" style="margin-top:10px">
+    <div><label class="lbl" id="elDate">Date</label><input type="date" id="eDate"></div>
+    <div><label class="lbl" id="elItem">Detail</label><input id="eItem"></div>
+  </div>
+  <div class="f" style="margin-top:12px"><label class="lbl" id="elWhy">Why the change</label>
+    <input id="eWhy" placeholder="wrong amount, wrong category…"></div>
+  <p class="sub" id="eMeta"></p>
+  <div id="eHist"></div>
+  <div style="display:flex;gap:10px;margin-top:16px">
+    <button class="btn btn-q" id="eClose">Close</button>
+    <button class="btn btn-hv" id="eSave">Save change</button>
+  </div>
+  <button class="btn btn-dang" id="eDel" style="margin-top:10px">Remove entry</button>
+</div></div>
+
+<div id="toast" class="toast hidden"></div>
+
+<nav class="tabs hidden" id="tabBar">
+  <button data-tab="record" class="on">
+    <svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12h-2z"/></svg>
+    <span id="tabRecordTxt">Record</span>
+  </button>
+  <button data-tab="numbers">
+    <svg viewBox="0 0 24 24"><path d="M4 20h16v-2H4v2zM6 16h3V8H6v8zm5 0h3V4h-3v12zm5 0h3v-5h-3v5z"/></svg>
+    <span id="tabNumbersTxt">Numbers</span>
+  </button>
+</nav>
+
+<div class="wrap">
+  <footer>
+    Entries are saved to the shared site database.
+  </footer>
+</div>
+
+<div id="printArea"></div>
+
+<script>
+
+/* =============== CATEGORIES =============== */
+const GROUPS = {
+  site:{en:"Site & structure", ur:"سائٹ اور ڈھانچہ", c:"#0ea5e9"},
+  mat :{en:"Materials",        ur:"میٹریل",          c:"#f59e0b"},
+  lab :{en:"Labour & trades",  ur:"مزدوری و کاریگر",  c:"#8b5cf6"},
+  svc :{en:"Finishing & services", ur:"فنشنگ و سروسز", c:"#10b981"},
+  oth :{en:"Logistics & other",ur:"لاجسٹکس و دیگر",   c:"#64748b"}
+};
+const CATS = [
+ {k:"khudai",      g:"site",en:"Digging / Excavation",           ur:"کھدائی",            keys:["khudai","khodai","khudae","khudaai","digging","dig","excavation","jcb","excavator","کھدائی"]},
+ {k:"filling",     g:"site",en:"Filling / Kassu / Base",         ur:"بھرائی / کسو",      keys:["bharti","bharai","bhrai","filling","base filling","kassu","kasu","murram","mitti","بھرائی","مٹی"]},
+ {k:"termite",     g:"site",en:"Termite proofing",               ur:"دیمک اسپرے",        keys:["termite","anti termite","deemak","dimak","biflex","دیمک"]},
+ {k:"waterproof",  g:"site",en:"Waterproofing / Roof treatment", ur:"واٹر پروفنگ",       keys:["waterproofing","water proofing","roof treatment","insulation","bitumen","coba","seepage","واٹر پروفنگ"]},
+ {k:"dhalai",      g:"site",en:"Slab / Dhalai (RCC, PCC)",       ur:"چھت / ڈھلائی",      keys:["dhalai","dalai","chhat","chat dalna","rcc","pcc","slab","lintel","beam","column","foundation","چھت","ڈھلائی"]},
+ {k:"cement",      g:"mat", en:"Cement",                         ur:"سیمنٹ",             keys:["cement","siment","semant","bori cement","bori","bag cement","سیمنٹ","بوری"]},
+ {k:"steel",       g:"mat", en:"Steel / Sariya",                 ur:"سریا / اسٹیل",      keys:["sariya","saria","sarya","sariyan","saryia","steel","rebar","loha","grade 60","سریا","لوہا"]},
+ {k:"bricks",      g:"mat", en:"Bricks / Blocks",                ur:"اینٹ / بلاک",       keys:["bricks","brick","eint","aint","int","block","blocks","cement block","tuff tile","اینٹ","بلاک"]},
+ {k:"reti",        g:"mat", en:"Sand / Reti",                    ur:"ریتی",              keys:["reti","rait","sand","chenab sand","dumper reti","dumper","ریتی","ریت"]},
+ {k:"bajri",       g:"mat", en:"Crush / Bajri",                  ur:"بجری / کرش",        keys:["bajri","bajree","crush","kirsh","margalla","gravel","بجری","کرش"]},
+ {k:"rori",        g:"mat", en:"Rori / Brick ballast",           ur:"روڑی",              keys:["rori","rodi","roree","ballast","brick ballast","khraj","روڑی"]},
+ {k:"wood_ply",    g:"mat", en:"Wood / Ply / Batten",            ur:"لکڑی / پلائی",      keys:["ply","plywood","lakri","lakdi","timber","batten","shuttering ply","پلائی","لکڑی"]},
+ {k:"labor",       g:"lab", en:"Labour / Mazdoor",               ur:"مزدور",             keys:["labor","labour","labr","mazdoor","mazdor","mazdur","majdoor","mazdoori","مزدور","لیبر"]},
+ {k:"mistri",      g:"lab", en:"Mistri / Mason",                 ur:"مستری",             keys:["mistri","mistry","mason","rajgeer","ustad","مستری"]},
+ {k:"chinai",      g:"lab", en:"Block work / Chinai",            ur:"چنائی",             keys:["chinai","chenai","chunai","chinayi","block work","blockwork","brick work","brickwork","masonry","چنائی"]},
+ {k:"shuttering",  g:"lab", en:"Shuttering",                     ur:"شٹرنگ",             keys:["shuttering","shuttring","shetrink","shatring","formwork","form work","girder","شٹرنگ"]},
+ {k:"steel_fixer", g:"lab", en:"Steel fixer / Bandhai",          ur:"سریا بندھائی",      keys:["steel fixer","fixer","bandhai","bandhayi","binding","jaali bandhai","بندھائی"]},
+ {k:"plaster",     g:"lab", en:"Plaster",                        ur:"پلستر",             keys:["plaster","plastar","palastar","rough plaster","finishing coat","پلستر"]},
+ {k:"electrician", g:"svc", en:"Electrician / Wiring",           ur:"الیکٹریشن / وائرنگ",keys:["electrician","electric","electrical","bijli","wiring","wire","conduit","switch","socket","breaker","db box","الیکٹریشن","بجلی","وائرنگ"]},
+ {k:"plumber",     g:"svc", en:"Plumber / Sanitary",             ur:"پلمبر / سینیٹری",   keys:["plumber","plumbing","sanitary","upvc","ppr","pipe","sewerage","drainage","nali","gutter","پلمبر","سینیٹری"]},
+ {k:"carpenter",   g:"svc", en:"Carpenter / Doors",              ur:"ترکھان / دروازے",   keys:["carpenter","tarkhan","tarkhaan","chokhat","chaukhat","darwaza","door","almari","cabinet","ترکھان","دروازہ"]},
+ {k:"tiles",       g:"svc", en:"Tiles / Marble / Flooring",      ur:"ٹائل / ماربل",      keys:["tile","tiles","marble","granite","chips","mosaic","flooring","farsh","ٹائل","ماربل"]},
+ {k:"paint",       g:"svc", en:"Paint / Polish",                 ur:"پینٹ / پالش",       keys:["paint","painter","rangai","distemper","emulsion","putty","polish","پینٹ","رنگائی"]},
+ {k:"grill",       g:"svc", en:"Grill / Gate / Welding",         ur:"گرل / گیٹ",         keys:["grill","grills","welder","welding","gate","railing","shutter","گرل","گیٹ"]},
+ {k:"glass_alu",   g:"svc", en:"Glass / Aluminium windows",      ur:"شیشہ / ایلومینیم",  keys:["glass","sheesha","aluminium","aluminum","window","khirki","شیشہ","کھڑکی"]},
+ {k:"tank",        g:"svc", en:"Water tank / Septic / Boring",   ur:"ٹینکی / بورنگ",     keys:["tanki","water tank","overhead tank","septic","boring","underground tank","motor","ٹینکی","بورنگ"]},
+ {k:"utility",     g:"oth", en:"Connections / Fees / Approvals", ur:"کنکشن / فیس",       keys:["k electric","meter connection","sui gas","gas connection","water board","naqsha","naksha","map fee","challan","approval","fee","police","نقشہ","فیس"]},
+ {k:"machinery",   g:"oth", en:"Machinery / Tool rent",          ur:"مشینری / کرایہ",    keys:["mixer","vibrator","lifter","crane","machine","tractor","trackter","tool rent","auzar","مشینری"]},
+ {k:"transport",   g:"oth", en:"Transport / Freight",            ur:"ٹرانسپورٹ / کرایہ", keys:["transport","truck","suzuki","trolley","troli","trali","loading","unloading","bhara","kiraya","fare","ٹرانسپورٹ"]},
+ {k:"meal",        g:"oth", en:"Meal / Tea",                     ur:"کھانا / چائے",      keys:["meal","khana","khanna","food","chai","nashta","lunch","dinner","کھانا","چائے"]},
+ {k:"equipment",   g:"oth", en:"Equipment / Saman",              ur:"سامان",             keys:["equipment","saman","samaan","jali","pilas","belcha","phawra","tasla","bucket","سامان","اوزار"]},
+ {k:"misc",        g:"oth", en:"Other / Miscellaneous",          ur:"متفرق",             keys:["misc","other","chowkidar","guard","petty","متفرق"]}
+];
+const CATMAP = Object.fromEntries(CATS.map(c=>[c.k,c]));
+const LEGACY = {reti_bajri_rori:"reti", cement_sariya:"cement", other:"misc"};
+const catName  = k => (CATMAP[k] ? CATMAP[k][lang] : k);
+const catBoth  = k => (CATMAP[k] ? CATMAP[k].en + " / " + CATMAP[k].ur : k);
+const catColor = k => (CATMAP[k] ? GROUPS[CATMAP[k].g].c : "#64748b");
+const UNIT_RATE = {labor:1500, mistri:2500, meal:1000};
+
+/* =============== i18n =============== */
+const T = {
+  en:{
+    title:"Site Expense", btn:"اردو",
+    hold:"Tap and speak", stop:"Tap when finished", listening:"Listening — keep going",
+    detected:n=> n+(n>1?" expenses heard":" expense heard"), didntCatch:"Didn’t catch that — carry on",
+    micBlocked:"Microphone is blocked. Allow it in the browser and try again.",
+    reviewN:n=>"Check "+n+" rows before saving", cat:"Category",
+    autoPdf:"Save a PDF every time I save entries", pdfSaved:"PDF saved", pdfBlocked:"This browser blocked the download — use the PDF button",
+    editTitle:"Fix this entry", why:"Why the change", close:"Close", saveChange:"Save change",
+    removeEntry:"Remove entry", entryRemoved:"Entry removed", changeSaved:"Change saved", editedWord:"edited", signIn:"Sign in", signInSub:"Use the account your supervisor set up, or create one.",
+    createAcc:"Create an account", haveAcc:"I already have an account",
+    signUpSub:"Make your account, then ask the owner to give you a site.",
+    checkMail:"Account made. Ask the owner to assign you a site, then sign in.",
+    team:"Team", teamTip:"A foreman makes his own account on the sign-in screen, then you tick the sites he may log to.",
+    roleForeman:"Foreman", roleOwner:"Owner", ownerAll:"Owners see every site.",
+    noTeam:"Nobody has signed up yet.", roleSaved:"Role updated",
+    assigned:"Site assigned", unassigned:"Site removed", savedOffline:"No signal — saved on the phone, will sync", needThisAmt:"Amount not heard — type it",
+    skipBlanks:n=>n+(n>1?" rows have":" row has")+" no amount and will be skipped. Save the rest?",
+    hint:"Say them one after another. It keeps listening until you tap again.",
+    type:"Type it", photo:"Add bill", readIt:"Read it",
+    review:"Check before saving", date:"Date", qty:"Qty", rate:"Rate", amt:"Amount", item:"Detail",
+    save:"Save", discardBtn:"Discard", addRow:"One more row", total:"Total",
+    high:"Looks clear", low:"Check this", needAmt:"Put an amount in first",
+    saved:(n,a)=> n+(n>1?" entries saved":" entry saved")+" · PKR "+a,
+    todayIs:"Today,", nothingYet:"Nothing recorded yet", todayEntries:"Today’s entries",
+    siteTotal:"Site total", perSqft:"per sq ft", ofBudget:"of budget",
+    seeAll:"All entries and charts", allEntries:"All entries", entries:"entries", by:"by",
+    budgetTitle:"Budget", spent:"Spent so far", budget:"Budget", perSqftBudget:"Per sq ft, spent / budget", usedWord:"used",
+    noDims:"Add covered area and budget in Edit → ✎ to switch on per-sq-ft and budget tracking.",
+    mix:"Where the money went", curve:"Spend over time", needTwo:"Two days of entries draws the line.",
+    totals:"Every category",
+    rpt:"Daily report", send:"Send", pdf:"PDF", copied:"Copied", csv:"Copy CSV", clear:"Clear all", refresh:"Refresh", refreshed:"Up to date",
+    noDay:"Nothing recorded on this date.", recBy:"Recorded by", catCol:"Category / مد",
+    tabRecord:"Record", tabNumbers:"Numbers",
+    pick:"Your sites", all:"All sites", change:"Switch", newSite:"Add a site", editSite:"Edit site",
+    edit:"Edit", doneEdit:"Done", noSite:"Add your first site to start.", dupName:"That name is already used.",
+    archive:"Archive", del:"Delete", tapAgain:"Tap again", restore:"Restore", undo:"Undo",
+    archivedTitle:"Archived", wasArchived:"archived", wasDeleted:"deleted",
+    protTip:"A site holding entries can only be archived. Tap twice to confirm.",
+    bench:"Cost per sq ft, site by site", benchTip:"Sites appear here once covered area is entered.",
+    who:"Who is recording?", whoPh:"Your name",
+    whoTip:"Your name goes on every entry and on the daily report.",
+    fName:"Site name", fPlot:"Plot, sq yd", fFloors:"Floors", fLen:"Length, ft", fWid:"Width, ft",
+    fCovered:"Covered area, sq ft", fBudget:"Budget, PKR", fStart:"Started", fTarget:"Target finish",
+    coveredTip:"Every per-sq-ft figure divides by this. Fills itself from length × width × floors.",
+    saveSite:"Save site", cancel:"Cancel",
+    empty:"Nothing here yet.", sure:"Clear every entry on every site?",
+    discard:"Discard the unsaved entry and switch site?"
+  },
+  ur:{
+    title:"سائٹ اخراجات", btn:"English",
+    hold:"دبا کر بولیں", stop:"ختم ہونے پر دبائیں", listening:"سن رہا ہوں — بولتے رہیں",
+    detected:n=> n+" اخراجات سنے", didntCatch:"سمجھ نہیں آیا — بولتے رہیں",
+    micBlocked:"مائیک بند ہے۔ براؤزر میں اجازت دیں۔",
+    reviewN:n=>n+" سطریں محفوظ سے پہلے دیکھ لیں", cat:"مد",
+    autoPdf:"ہر محفوظ پر پی ڈی ایف بنائیں", pdfSaved:"پی ڈی ایف محفوظ", pdfBlocked:"براؤزر نے ڈاؤن لوڈ روکا — پی ڈی ایف بٹن دبائیں",
+    editTitle:"اندراج درست کریں", why:"تبدیلی کی وجہ", close:"بند", saveChange:"تبدیلی محفوظ",
+    removeEntry:"اندراج ہٹائیں", entryRemoved:"اندراج ہٹا دیا", changeSaved:"تبدیلی محفوظ", editedWord:"ترمیم شدہ", signIn:"داخل ہوں", signInSub:"اپنے اکاؤنٹ سے داخل ہوں، یا نیا بنائیں۔",
+    createAcc:"نیا اکاؤنٹ بنائیں", haveAcc:"میرا اکاؤنٹ پہلے سے ہے",
+    signUpSub:"اکاؤنٹ بنائیں، پھر مالک سے سائٹ تفویض کروائیں۔",
+    checkMail:"اکاؤنٹ بن گیا۔ مالک سے سائٹ تفویض کروا کر داخل ہوں۔",
+    team:"ٹیم", teamTip:"فورمین خود اکاؤنٹ بناتا ہے، پھر آپ اس کی سائٹس منتخب کرتے ہیں۔",
+    roleForeman:"فورمین", roleOwner:"مالک", ownerAll:"مالک کو تمام سائٹس نظر آتی ہیں۔",
+    noTeam:"ابھی کوئی رجسٹر نہیں ہوا۔", roleSaved:"رول اپ ڈیٹ ہو گیا",
+    assigned:"سائٹ تفویض", unassigned:"سائٹ ہٹا دی", savedOffline:"سگنل نہیں — فون پر محفوظ، بعد میں سنک ہوگا", needThisAmt:"رقم سنائی نہیں دی — خود لکھیں",
+    skipBlanks:n=>n+" سطروں میں رقم نہیں، وہ چھوڑ دی جائیں گی۔ باقی محفوظ کریں؟",
+    hint:"ایک کے بعد ایک بولتے جائیں۔ دوبارہ دبانے تک سنتا رہے گا۔",
+    type:"لکھیں", photo:"بل لگائیں", readIt:"پڑھیں",
+    review:"محفوظ سے پہلے دیکھ لیں", date:"تاریخ", qty:"تعداد", rate:"ریٹ", amt:"رقم", item:"تفصیل",
+    save:"محفوظ", discardBtn:"منسوخ", addRow:"ایک اور سطر", total:"کل",
+    high:"واضح ہے", low:"دیکھ لیں", needAmt:"پہلے رقم درج کریں",
+    saved:(n,a)=> n+" اندراج محفوظ · PKR "+a,
+    todayIs:"آج،", nothingYet:"ابھی کوئی اندراج نہیں", todayEntries:"آج کے اندراجات",
+    siteTotal:"سائٹ کل", perSqft:"فی مربع فٹ", ofBudget:"بجٹ کا",
+    seeAll:"تمام اندراجات اور چارٹ", allEntries:"تمام اندراجات", entries:"اندراجات", by:"بذریعہ",
+    budgetTitle:"بجٹ", spent:"اب تک خرچ", budget:"بجٹ", perSqftBudget:"فی مربع فٹ، خرچ / بجٹ", usedWord:"استعمال",
+    noDims:"فی مربع فٹ اور بجٹ ٹریکنگ کے لیے ترمیم ← ✎ میں کورڈ ایریا اور بجٹ درج کریں۔",
+    mix:"پیسہ کہاں خرچ ہوا", curve:"وقت کے ساتھ خرچ", needTwo:"لکیر کے لیے دو دن کے اندراجات چاہییں۔",
+    totals:"تمام مدات",
+    rpt:"روزانہ رپورٹ", send:"بھیجیں", pdf:"پی ڈی ایف", copied:"کاپی ہو گیا", csv:"CSV کاپی", clear:"سب حذف", refresh:"تازہ کریں", refreshed:"اپ ڈیٹ ہو گیا",
+    noDay:"اس تاریخ کو کوئی اندراج نہیں۔", recBy:"درج کنندہ", catCol:"مد / Category",
+    tabRecord:"اندراج", tabNumbers:"حساب",
+    pick:"آپ کی سائٹس", all:"تمام سائٹس", change:"تبدیل", newSite:"نئی سائٹ", editSite:"سائٹ کی تفصیل",
+    edit:"ترمیم", doneEdit:"مکمل", noSite:"شروع کرنے کے لیے پہلی سائٹ شامل کریں۔", dupName:"یہ نام پہلے سے موجود ہے۔",
+    archive:"آرکائیو", del:"حذف", tapAgain:"دوبارہ دبائیں", restore:"بحال", undo:"واپس",
+    archivedTitle:"آرکائیو", wasArchived:"آرکائیو ہو گئی", wasDeleted:"حذف ہو گئی",
+    protTip:"جس سائٹ پر اندراجات ہوں وہ صرف آرکائیو ہوتی ہے۔ تصدیق کے لیے دو بار دبائیں۔",
+    bench:"فی مربع فٹ لاگت، ہر سائٹ", benchTip:"کورڈ ایریا درج ہونے پر سائٹ یہاں آئے گی۔",
+    who:"اندراج کون کر رہا ہے؟", whoPh:"آپ کا نام",
+    whoTip:"آپ کا نام ہر اندراج اور روزانہ رپورٹ پر درج ہوگا۔",
+    fName:"سائٹ کا نام", fPlot:"پلاٹ، گز", fFloors:"منزلیں", fLen:"لمبائی، فٹ", fWid:"چوڑائی، فٹ",
+    fCovered:"کورڈ ایریا، مربع فٹ", fBudget:"بجٹ، روپے", fStart:"آغاز", fTarget:"متوقع تکمیل",
+    coveredTip:"ہر فی مربع فٹ حساب اسی سے ہوتا ہے۔ لمبائی × چوڑائی × منزلیں سے خودکار۔",
+    saveSite:"سائٹ محفوظ", cancel:"منسوخ",
+    empty:"ابھی کچھ نہیں۔", sure:"تمام سائٹس کے تمام اندراجات حذف کریں؟",
+    discard:"غیر محفوظ اندراج ختم کر کے سائٹ بدلیں؟"
+  }
+};
+let lang = localStorage.getItem('vx_lang') || 'en';
+
+/* =============== numbers =============== */
+const WORDNUM = {
+  "ek":1,"aik":1,"do":2,"dou":2,"teen":3,"tin":3,"char":4,"chaar":4,"panch":5,"paanch":5,
+  "che":6,"chhe":6,"chay":6,"saat":7,"sat":7,"aath":8,"ath":8,"nau":9,"das":10,"dus":10,
+  "gyarah":11,"barah":12,"bara":12,"terah":13,"chaudah":14,"pandrah":15,"pandra":15,"solah":16,
+  "satrah":17,"atharah":18,"unnees":19,"bees":20,"bis":20,"pachees":25,"pachchees":25,"tees":30,
+  "chalees":40,"pachas":50,"pachaas":50,"saath":60,"sattar":70,"assi":80,"nabbe":90,
+  "one":1,"two":2,"three":3,"four":4,"five":5,"six":6,"seven":7,"eight":8,"nine":9,"ten":10,"eleven":11,"twelve":12,"thirteen":13,"fourteen":14,"fifteen":15,"sixteen":16,"seventeen":17,"eighteen":18,"nineteen":19,"twenty":20,"thirty":30,"forty":40,"fourty":40,"fifty":50,"sixty":60,"seventy":70,"eighty":80,"ninety":90,
+  "derh":1.5,"dedh":1.5,"dhai":2.5,"aadha":0.5,"adha":0.5,
+  "sola":16,"satra":17,"sattrah":17,"athara":18,"unnis":19,"ikees":21,"ikkees":21,"bais":22,"baees":22,"teis":23,"chobees":24,"chaubees":24,"chabees":26,"sattais":27,"athais":28,"untees":29,"paintees":35,"paintalis":45,"pachhattar":75,"pachattar":75,"nabbey":90,"hazaron":1000,"adhaa":0.5,
+  "ایک":1,"دو":2,"تین":3,"چار":4,"پانچ":5,"چھ":6,"سات":7,"آٹھ":8,"نو":9,"دس":10,
+  "گیارہ":11,"بارہ":12,"پندرہ":15,"بیس":20,"پچیس":25,"تیس":30,"پچاس":50
+};
+const MULT = [
+  {w:["crore","crores","karor","karore","carore","کروڑ"],m:10000000},
+  {w:["lakh","lakhs","lac","lacs","lak","laakh","luck","lack","لاکھ"],m:100000},
+  {w:["hazaar","hazar","hazzar","hzar","hajaar","hajar","hazara","hazaara","hazard","bazaar","hazaa","thousand","thousands","ہزار"],m:1000},
+  {w:["sau","hundred","سو"],m:100}
+];
+function wordsToNumbers(s){
+  let t = " " + s.toLowerCase().replace(/,/g," ") + " ";
+  t = t.replace(/\b(saarhe|sarhe|sadhe|saadhe|ساڑھے)\s+([a-zآ-ی]+)/g,(m,a,b)=>{
+    const n = WORDNUM[b]; return n!==undefined ? (n+0.5)+" " : m;
+  });
+  for(const [w,n] of Object.entries(WORDNUM))
+    t = t.replace(new RegExp("(^|[^\\p{L}\\d])"+w+"(?![\\p{L}\\d])","gu"),(m,p)=>p+n+" ");
+  /* "twenty five" -> 25, before "thousand" multiplies it */
+  t = t.replace(/\b([2-9]0)\s+([1-9])(?![\d])/g,(m,a,b)=> ' ' + (+a + +b) + ' ');
+  for(const g of MULT) for(const w of g.w)
+    t = t.replace(new RegExp("(\\d+(?:\\.\\d+)?)\\s*"+w+"(?![\\p{L}])","gu"),(m,d)=>" "+Math.round(parseFloat(d)*g.m)+" ");
+  /* "6000 500" spoken as one amount */
+  t = t.replace(/\b(\d{3,})\s+(\d{1,3})\b/g,(m,a,b)=>{
+    const A=+a,B=+b; return (A%1000===0 && B<1000) ? (A+B) : m;
+  });
+  return t.replace(/\s+/g," ").trim();
+}
+const RX_ESC = x => x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+/* whole-word matching: "thousand" must not match the "sand" inside it */
+CATS.forEach(c=>{ c._rx = c.keys.map(k=>({
+  k, len:k.length,
+  rx:new RegExp('(?:^|[^\\p{L}\\p{N}])'+RX_ESC(k)+'(?![\\p{L}\\p{N}])','giu')
+})); });
+
+function keywordHits(raw){
+  const t = ' ' + raw.toLowerCase() + ' ';
+  const hits=[];
+  for(const c of CATS) for(const e of c._rx){
+    e.rx.lastIndex = 0;
+    let m;
+    while((m = e.rx.exec(t)) !== null){
+      hits.push({k:c.k, pos:m.index + (m[0].length - e.len), len:e.len});
+      if(e.rx.lastIndex === m.index) e.rx.lastIndex++;
+    }
+  }
+  return hits.sort((a,b)=>a.pos-b.pos || b.len-a.len);
+}
+function detectCategory(raw){
+  const hits = keywordHits(raw);
+  if(!hits.length) return null;
+  let best=hits[0];
+  for(const h of hits) if(h.len > best.len) best = h;   // longest keyword wins
+  return best.k;
+}
+function categoryHits(raw){
+  const hits = keywordHits(raw), out=[];
+  for(const h of hits){
+    const p = out[out.length-1];
+    if(p && h.pos < p.pos + p.len) continue;
+    if(p && p.k === h.k) continue;
+    out.push(h);
+  }
+  return out;
+}
+
+/* =============== state =============== */
+const SB_URL = 'https://ilqpoplshykwjzlbcifw.supabase.co';
+const SB_KEY = 'sb_publishable_p24Xg-y1smr_gJZJs929hQ_lnubpWYZ';
+let sb = null, me = null, myRole = 'foreman', profiles = {};
+let team = [], assigns = [];
+
+let sites = [];
+let archived = [];
+let entries = [];
+let activeSite = localStorage.getItem('vx_site') || null;
+const siteNames = () => sites.map(s=>s.name);
+let view = 'sites';
+let tab  = localStorage.getItem('vx_tab') || 'record';
+let editMode=false, pendingPhoto=null, drafts=[], draftRaw="", formTarget=null;
+let userName = localStorage.getItem('vx_user') || '';
+
+const $ = id => document.getElementById(id);
+const fmt = n => (n==null||isNaN(n)) ? "—" : Math.round(Number(n)).toLocaleString('en-PK');
+const iso = d => new Date(d).toISOString().slice(0,10);
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const site = n => sites.find(s=>s.name===n) || {};
+const siteEntries = n => entries.filter(e=>e.project===n);
+const siteSpent = n => siteEntries(n).reduce((s,e)=>s+e.amount,0);
+const niceDate = d => new Date(d+'T00:00').toLocaleDateString('en-PK',{day:'numeric',month:'short'});
+
+function persist(){
+  if(activeSite) localStorage.setItem('vx_site', activeSite);
+  localStorage.setItem('vx_tab', tab);
+  try{ localStorage.setItem('vx_cache', JSON.stringify({sites, entries, archived})); }catch(_){ }
+}
+function loadCache(){
+  try{
+    const c = JSON.parse(localStorage.getItem('vx_cache')||'null');
+    if(c){ sites=c.sites||[]; entries=c.entries||[]; archived=c.archived||[]; }
+  }catch(_){ }
+}
+
+function detectDate(raw){
+  let d=new Date();
+  if(/\b(kal|yesterday|کل)\b/i.test(raw)) d.setDate(d.getDate()-1);
+  const dm = raw.match(/\b(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?\b/);
+  if(dm){
+    const yr = dm[3] ? (dm[3].length===2 ? 2000 + +dm[3] : +dm[3]) : d.getFullYear();
+    const c = new Date(yr,(+dm[2])-1,+dm[1]); if(!isNaN(c)) d=c;
+  }
+  return d;
+}
+
+/* =============== multi-entry parsing =============== */
+const CONNECTOR = /(?:\s*[,،;+]\s*|\s+(?:and|aur|or|phir|then|plus|also|uske baad|baad mein)\s+)/gi;
+function splitSegments(raw){
+  let segs = raw.split(CONNECTOR).map(s=>s.trim()).filter(Boolean);
+  if(segs.length===1){
+    const hits = categoryHits(raw);
+    if(hits.length>1){
+      const cuts=[]; let last=0;
+      for(let i=1;i<hits.length;i++){
+        let p=hits[i].pos-1;
+        const before = raw.slice(last,p);
+        const nb = before.match(/(\d+(?:\.\d+)?|[a-zآ-ی]+)\s*$/i);
+        if(nb && /^\d/.test(nb[0].trim())) p -= nb[0].length;
+        if(p>last){ cuts.push(raw.slice(last,p).trim()); last=p; }
+      }
+      cuts.push(raw.slice(last).trim());
+      const ok = cuts.filter(Boolean);
+      if(ok.length>1) segs = ok;
+    }
+  }
+  const merged=[];
+  for(const s of segs){
+    if(!/\d/.test(wordsToNumbers(s)) && merged.length) merged[merged.length-1] += " " + s;
+    else merged.push(s);
+  }
+  return merged.slice(0,20);
+}
+function parseSegment(seg){
+  const norm = wordsToNumbers(seg);
+  const nums = (norm.match(/\d+(?:\.\d+)?/g)||[]).map(Number);
+  const cat = detectCategory(seg) || detectCategory(norm);
+  let amount=null;
+  const rm  = norm.match(/(\d+(?:\.\d+)?)\s*(rupay|rupaye|rupees|rupee|rs|pkr|روپے)/);
+  const rm2 = norm.match(/(?:rs\.?|rupay|rupees|pkr|روپے)\s*(\d+(?:\.\d+)?)/);
+  if(rm) amount = Math.round(+rm[1]);
+  if(!amount && rm2) amount = Math.round(+rm2[1]);
+  const hasScale = /\b(hazaar|hazar|lakh|lac|crore|thousand|sau|hundred|ہزار|لاکھ|کروڑ|سو)\b/i.test(seg)
+                   || nums.some(n=>n>=500);
+  if(!amount && nums.length && hasScale) amount = Math.round(Math.max(...nums));
+  let qty=null;
+  const small = nums.filter(n=>n!==amount && n>0 && n<=500 && Number.isInteger(n));
+  if(small.length) qty = small[0];
+  if(qty===null && cat && amount){
+    const per = UNIT_RATE[cat];
+    if(per && amount%per===0) qty = amount/per;
+  }
+  const rate = (qty && amount && qty>0) ? Math.round(amount/qty) : null;
+  let conf=0.40;
+  if(cat) conf+=0.30; if(amount) conf+=0.22; if(rm||rm2) conf+=0.06;
+  return {category:cat||"misc", item:"", qty, rate, amount, conf:Math.min(conf,0.98), seg};
+}
+function parseAll(raw){
+  /* a row the recogniser gave a category but no amount is NOT discarded —
+     it is shown with a blank amount so the foreman types it instead of losing it */
+  const all = splitSegments(raw).map(parseSegment);
+  const rows = all.filter(r=>r.amount || (r.category && r.category!=='misc'));
+  if(!rows.length) rows.push({category:"misc",item:"",qty:null,rate:null,amount:null,conf:0.4,seg:raw});
+  return {date:detectDate(raw), rows, conf:Math.min(...rows.map(r=>r.conf)), raw};
+}
+
+/* =============== toast + two-tap =============== */
+let undoTimer=null;
+function showToast(msg, undoFn){
+  clearTimeout(undoTimer);
+  const el=$('toast');
+  el.innerHTML = '<span style="flex:1">'+esc(msg)+'</span>' + (undoFn?'<button id="undoBtn">'+T[lang].undo+'</button>':'');
+  el.classList.remove('hidden');
+  if(undoFn) $('undoBtn').onclick = ()=>{ undoFn(); hideToast(); };
+  undoTimer = setTimeout(hideToast, 9000);
+}
+function hideToast(){ $('toast').classList.add('hidden'); }
+let armed=null, armTimer=null;
+function armOrRun(btn,key,label,run){
+  if(armed===key){ clearTimeout(armTimer); armed=null; run(); return; }
+  clearTimeout(armTimer);
+  document.querySelectorAll('.xbtn.armed').forEach(b=>b.classList.remove('armed'));
+  armed=key; btn.classList.add('armed'); btn.textContent=T[lang].tapAgain;
+  armTimer=setTimeout(()=>{ armed=null; btn.classList.remove('armed'); btn.textContent=label; },4000);
+}
+
+/* =============== navigation =============== */
+function goSites(){
+  if(drafts.length && !confirm(T[lang].discard)) return;
+  closeReview(); view='sites'; persist(); renderAll(); window.scrollTo({top:0});
+}
+function openSite(name){
+  if(!userName){ $('whoName').focus(); showToast(T[lang].who); return; }
+  activeSite=name; view='log'; persist(); renderAll(); window.scrollTo({top:0});
+}
+$('changeSiteBtn').onclick = goSites;
+function setTab(t){ tab=t; persist(); renderAll(); window.scrollTo({top:0}); }
+document.querySelectorAll('.tabs button').forEach(b=> b.onclick = ()=> setTab(b.dataset.tab));
+$('goNumbers').onclick = ()=> setTab('numbers');
+
+/* =============== recorder name =============== */
+async function saveUser(){
+  const v = $('whoName').value.trim();
+  if(!v) return;
+  userName = v; localStorage.setItem('vx_user', v);
+  if(sb && me) await sb.from('profiles').upsert({ id: me.id, full_name: v });
+  renderWho(); renderAll();
+}
+$('whoSave').onclick = saveUser;
+$('whoName').onkeydown = e=>{ if(e.key==='Enter') saveUser(); };
+function renderWho(){
+  const t=T[lang];
+  $('whoTitle').textContent = t.who;
+  $('whoName').placeholder  = t.whoPh;
+  $('whoTip').textContent   = t.whoTip;
+  if(document.activeElement !== $('whoName')) $('whoName').value = userName;
+}
+
+/* =============== site form =============== */
+function openForm(name){
+  formTarget = name || null;
+  const s = name ? site(name) : {};
+  $('formTitle').textContent = name ? T[lang].editSite : T[lang].newSite;
+  $('sfName').value = s.name || '';
+  $('sfPlot').value = s.plot ?? '';  $('sfFloors').value = s.floors ?? '';
+  $('sfLen').value  = s.len ?? '';   $('sfWid').value    = s.wid ?? '';
+  $('sfCovered').value = s.covered ?? '';
+  $('sfBudget').value  = s.budget ?? '';
+  $('sfStart').value   = s.start || ''; $('sfTarget').value = s.target || '';
+  view='form'; renderAll(); window.scrollTo({top:0});
+}
+function autoCovered(){
+  const l=+$('sfLen').value, w=+$('sfWid').value, f=+$('sfFloors').value||1;
+  if(l>0 && w>0 && !$('sfCovered').value) $('sfCovered').value = Math.round(l*w*f);
+}
+$('sfLen').oninput = $('sfWid').oninput = $('sfFloors').oninput = autoCovered;
+$('newSiteBtn').onclick = ()=> openForm(null);
+$('formCancel').onclick = ()=>{ view='sites'; renderAll(); };
+$('formSave').onclick = async ()=>{
+  const name = $('sfName').value.trim();
+  if(!name){ $('sfName').focus(); return; }
+  const row = {
+    name,
+    plot_area_sqyd:    $('sfPlot').value    ? +$('sfPlot').value : null,
+    floors:            $('sfFloors').value  ? +$('sfFloors').value : null,
+    plot_length_ft:    $('sfLen').value     ? +$('sfLen').value : null,
+    plot_width_ft:     $('sfWid').value     ? +$('sfWid').value : null,
+    covered_area_sqft: $('sfCovered').value ? +$('sfCovered').value : null,
+    budget_total:      $('sfBudget').value  ? +$('sfBudget').value : null,
+    start_date:        $('sfStart').value  || null,
+    target_end_date:   $('sfTarget').value || null
+  };
+  $('formSave').textContent = '…';
+  let error;
+  if(formTarget){
+    const id = siteIdOf(formTarget);
+    ({ error } = await sb.from('sites').update(row).eq('id', id));
+  } else {
+    ({ error } = await sb.from('sites').insert(row));
+  }
+  $('formSave').textContent = T[lang].saveSite;
+  if(error){ showToast(error.message); return; }
+  await loadAll(); view='sites'; renderAll();
+};
+
+/* =============== site screen =============== */
+$('editToggle').onclick = ()=>{ editMode=!editMode; renderSites(); };
+
+function renderSites(){
+  const t=T[lang];
+  $('editToggle').textContent = editMode ? t.doneEdit : t.edit;
+  let grand=0; entries.forEach(e=>grand+=e.amount);
+  const live = sites.filter(s=>!archived.includes(s.name));
+  const cnt = n => siteEntries(n).length;
+
+  if(!sites.length){ $('siteList').innerHTML = '<div class="empty">'+t.noSite+'</div>'; }
+  else if(editMode){
+    $('siteList').innerHTML = live.map(s=>{
+      const n = cnt(s.name);
+      return '<div class="manage">'+
+        '<button class="btn btn-q" style="justify-content:flex-start;flex:1" data-edit="'+esc(s.name)+'">✎ '+esc(s.name)+'</button>'+
+        '<button class="xbtn safe" data-act="'+esc(s.name)+'">'+t.archive+'</button>'+
+        (n ? '' : '<button class="xbtn" data-drop="'+esc(s.name)+'">'+t.del+'</button>')+
+        '</div>';
+    }).join('') + '<p class="sub" style="margin-top:12px">'+t.protTip+'</p>';
+    $('siteList').querySelectorAll('[data-edit]').forEach(b=> b.onclick = ()=> openForm(b.dataset.edit));
+    $('siteList').querySelectorAll('[data-act]').forEach(b=>{
+      const name=b.dataset.act, n=cnt(name), label = n ? t.archive : t.del;
+      b.onclick = ()=> armOrRun(b,'act:'+name,label, async ()=>{
+        const id = siteIdOf(name);
+        const { error } = await sb.from('sites').update({status:'archived'}).eq('id', id);
+        if(error){ showToast(error.message); return; }
+        if(activeSite===name) activeSite=null;
+        await loadAll(); renderSites();
+        showToast('“'+name+'” '+t.wasArchived, async ()=>{
+          await sb.from('sites').update({status:'active'}).eq('id', id);
+          await loadAll(); renderSites();
+        });
+      });
+    });
+  } else {
+    $('siteList').innerHTML = live.map(s=>{
+      const sp = siteSpent(s.name), psf = s.covered ? Math.round(sp/s.covered) : null;
+      const bits = [cnt(s.name)+' '+t.entries];
+      if(psf!==null) bits.push(fmt(psf)+' '+t.perSqft);
+      return '<button class="pick" data-open="'+esc(s.name)+'">'+
+        '<div style="flex:1;min-width:0"><div class="nm">'+esc(s.name)+'</div>'+
+        '<div class="mt">'+bits.join('<span class="sep">|</span>')+'</div></div>'+
+        '<div class="amt">'+fmt(sp)+'</div><span class="chev">›</span></button>';
+    }).join('') || '<div class="empty">'+t.noSite+'</div>';
+    $('siteList').querySelectorAll('[data-open]').forEach(b=> b.onclick = ()=> openSite(b.dataset.open));
+  }
+
+  $('siteList').querySelectorAll('[data-drop]').forEach(b=>{
+    const name = b.dataset.drop;
+    b.onclick = ()=> armOrRun(b, 'drop:'+name, t.del, async ()=>{
+      const { error } = await sb.from('sites').delete().eq('id', siteIdOf(name));
+      if(error){ showToast(error.message); return; }
+      if(activeSite===name) activeSite=null;
+      await loadAll(); renderSites();
+      showToast('“'+name+'” '+t.wasDeleted);
+    });
+  });
+
+  const arch = sites.filter(s=>archived.includes(s.name));
+  $('archivedBox').innerHTML = (editMode && arch.length)
+    ? '<h2 style="margin:20px 0 6px">'+t.archivedTitle+'</h2>' + arch.map(s=>{
+        const n=cnt(s.name);
+        return '<div class="archrow"><span class="nm">'+esc(s.name)+'</span><span class="chip">'+n+'</span>'+
+          '<button class="xbtn go" data-res="'+esc(s.name)+'">'+t.restore+'</button>'+
+          '</div>';
+      }).join('') : '';
+  $('archivedBox').querySelectorAll('[data-res]').forEach(b=>{
+    b.onclick = async ()=>{
+      await sb.from('sites').update({status:'active'}).eq('id', siteIdOf(b.dataset.res));
+      await loadAll(); renderSites();
+    };
+  });
+  $('archivedBox').querySelectorAll('[data-purge]').forEach(b=>{
+    const name=b.dataset.purge;
+    b.onclick = ()=> armOrRun(b,'purge:'+name,t.del,()=>{
+      const at=sites.findIndex(s=>s.name===name), obj=sites[at];
+      sites.splice(at,1); archived=archived.filter(x=>x!==name);
+      persist(); renderSites();
+      showToast('“'+name+'” '+t.wasDeleted, ()=>{ sites.splice(at,0,obj); archived.push(name); persist(); renderSites(); });
+    });
+  });
+
+  $('allTotal').textContent = fmt(grand);
+  renderTeam();
+  renderBench();
+}
+
+
+/* ===================== owner: team & assignments ===================== */
+function isAssigned(uid, sid){ return assigns.some(a=>a.user_id===uid && a.site_id===sid); }
+
+function renderTeam(){
+  const t = T[lang], owner = (myRole === 'owner');
+  $('teamCard').classList.toggle('hidden', !owner);
+  $('newSiteBtn').classList.toggle('hidden', !owner);
+  $('editToggle').classList.toggle('hidden', !owner);
+  if(!owner) return;
+
+  $('teamTitle').textContent = t.team;
+  $('teamTip').textContent   = t.teamTip;
+  const live = sites.filter(s=>!archived.includes(s.name));
+
+  $('teamList').innerHTML = team.map(p=>{
+    const self = p.id === me.id;
+    const ticks = live.map(s =>
+      '<label class="sitetick"><input type="checkbox" data-u="'+p.id+'" data-s="'+s.id+'"'+
+      (isAssigned(p.id, s.id) ? ' checked' : '') + '><span>'+esc(s.name)+'</span></label>'
+    ).join('');
+    return '<div class="person"><div class="ph"><span class="pn"><b>'+esc(p.full_name || '—')+'</b>'+
+      '<span>'+esc(p.email || '')+'</span></span>'+
+      '<select data-role="'+p.id+'"'+(self?' disabled':'')+'>'+
+        '<option value="foreman"'+(p.role==='foreman'?' selected':'')+'>'+t.roleForeman+'</option>'+
+        '<option value="owner"'+(p.role==='owner'?' selected':'')+'>'+t.roleOwner+'</option>'+
+      '</select></div>'+
+      (p.role === 'owner' ? '<p class="sub" style="margin-top:8px">'+t.ownerAll+'</p>' : ticks)+
+      '</div>';
+  }).join('') || '<div class="empty">'+t.noTeam+'</div>';
+
+  $('teamList').querySelectorAll('[data-role]').forEach(sel=>{
+    sel.onchange = async ()=>{
+      const { error } = await sb.from('profiles').update({ role: sel.value }).eq('id', sel.dataset.role);
+      if(error){ showToast(error.message); return; }
+      await loadAll(); renderSites();
+      showToast(T[lang].roleSaved);
+    };
+  });
+  $('teamList').querySelectorAll('input[type=checkbox][data-u]').forEach(cb=>{
+    cb.onchange = async ()=>{
+      const uid = cb.dataset.u, sid = cb.dataset.s;
+      let error;
+      if(cb.checked) ({ error } = await sb.from('user_sites').insert({ user_id: uid, site_id: sid }));
+      else           ({ error } = await sb.from('user_sites').delete().eq('user_id', uid).eq('site_id', sid));
+      if(error){ cb.checked = !cb.checked; showToast(error.message); return; }
+      await loadAll();
+      showToast(cb.checked ? T[lang].assigned : T[lang].unassigned);
+    };
+  });
+}
+
+function renderBench(){
+  const rows = sites.filter(s=>!archived.includes(s.name) && s.covered>0)
+    .map(s=>({name:s.name, psf: siteSpent(s.name)/s.covered, budget: s.budget&&s.covered? s.budget/s.covered : null}))
+    .sort((a,b)=>b.psf-a.psf);
+  if(!rows.length){ $('benchCard').classList.add('hidden'); return; }
+  $('benchCard').classList.remove('hidden');
+  const max = Math.max(...rows.map(r=>Math.max(r.psf, r.budget||0)), 1);
+  $('benchList').innerHTML = rows.map(r=>{
+    const over = r.budget && r.psf > r.budget;
+    return '<div class="bench"><span class="bn">'+esc(r.name)+'</span>'+
+      '<span class="bb"><i class="'+(over?'over':'')+'" style="width:'+Math.round(r.psf/max*100)+'%"></i></span>'+
+      '<span class="bv">'+fmt(r.psf)+'</span></div>';
+  }).join('');
+}
+
+/* =============== speech =============== */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec=null, recording=false, finalText="", restartTimer=null;
+
+function initSpeech(){
+  if(!SR){
+    $('supportNote').style.display='block';
+    $('supportNote').innerHTML = "This browser can’t listen. Open it in Chrome on Android, or tap <b>Type it</b>.";
+    return;
+  }
+  rec = new SR();
+  rec.continuous = true;        // keep listening across pauses — a foreman lists many expenses in one go
+  rec.interimResults = true;
+  rec.maxAlternatives = 4;
+
+  rec.onresult = e=>{
+    let interim = "";
+    for(let i = e.resultIndex; i < e.results.length; i++){
+      const r = e.results[i];
+      if(r.isFinal) finalText += (finalText ? " " : "") + bestAlternative(r);
+      else interim += r[0].transcript;
+    }
+    showLive(interim);
+  };
+  /* Android Chrome ends the session on its own after silence — restart while the
+     foreman has not tapped stop, so a pause between expenses never cuts him off. */
+  rec.onend = ()=>{
+    if(!recording) return;
+    clearTimeout(restartTimer);
+    restartTimer = setTimeout(()=>{ if(recording){ try{ rec.start(); }catch(_){ } } }, 180);
+  };
+  rec.onerror = e=>{
+    if(e.error === 'no-speech' || e.error === 'aborted') return;   // harmless, onend restarts
+    if(e.error === 'not-allowed'){ recording=false; paintMic(); $('live').textContent = T[lang].micBlocked; return; }
+    $('live').textContent = T[lang].didntCatch;
+  };
+}
+
+/* the first guess often drops the amount ("chhe hazaar" -> "che hazara");
+   take the alternative that yields the most usable amounts */
+function bestAlternative(result){
+  let best = result[0].transcript.trim(), bestScore = -1;
+  for(let i=0;i<result.length;i++){
+    const txt = result[i].transcript.trim();
+    if(!txt) continue;
+    const p = parseAll(txt);
+    const score = p.rows.filter(r=>r.amount).length*10 + (/\d/.test(wordsToNumbers(txt))?1:0);
+    if(score > bestScore){ bestScore = score; best = txt; }
+  }
+  return best;
+}
+function showLive(interim){
+  const t = T[lang];
+  const txt = (finalText + " " + (interim||"")).trim();
+  const n = txt ? parseAll(txt).rows.filter(r=>r.amount).length : 0;
+  $('live').innerHTML = txt
+    ? '<span>'+esc(txt)+'</span>' + (n ? '<div class="counting">'+t.detected(n)+'</div>' : '')
+    : t.listening;
+}
+function paintMic(){
+  $('mic').classList.toggle('rec', recording);
+  $('micLabel').textContent = recording ? T[lang].stop : T[lang].hold;
+}
+function startRec(){
+  if(!rec) return;
+  finalText = "";
+  rec.lang = (lang==='ur') ? 'ur-PK' : 'en-US';
+  recording = true; paintMic();
+  $('live').textContent = T[lang].listening;
+  try{ rec.start(); }catch(_){}
+}
+function stopRec(){
+  recording = false;
+  clearTimeout(restartTimer);
+  paintMic();
+  try{ rec && rec.stop(); }catch(_){}
+  const txt = finalText.trim();
+  finalText = "";
+  if(txt) setTimeout(()=> openReview(parseAll(txt)), 120);
+  else $('live').textContent = "";
+}
+
+$('mic').onclick = ()=> recording ? stopRec() : startRec();
+
+/* =============== photo =============== */
+$('photoBtn').onclick = ()=> $('photoInput').click();
+$('photoInput').onchange = e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const img=new Image(), fr=new FileReader();
+  fr.onload=()=>img.src=fr.result;
+  img.onload=()=>{
+    const max=900, sc=Math.min(1,max/Math.max(img.width,img.height));
+    const c=document.createElement('canvas');
+    c.width=Math.round(img.width*sc); c.height=Math.round(img.height*sc);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    pendingPhoto=c.toDataURL('image/jpeg',0.72);
+    $('photoHolder').innerHTML='<img class="thumb" src="'+pendingPhoto+'">';
+    if(drafts.length) renderReviewPhoto();
+  };
+  fr.readAsDataURL(f);
+};
+
+/* =============== type mode =============== */
+$('typeBtn').onclick = ()=> $('typeHolder').classList.toggle('hidden');
+$('typeGo').onclick = ()=>{
+  const v=$('typeText').value.trim(); if(!v) return;
+  openReview(parseAll(v)); $('typeText').value='';
+};
+
+/* =============== review =============== */
+function catOptions(sel){
+  let html='';
+  for(const [g,meta] of Object.entries(GROUPS)){
+    html += '<optgroup label="'+meta[lang]+'">';
+    CATS.filter(c=>c.g===g).forEach(c=>{
+      html += '<option value="'+c.k+'"'+(c.k===sel?' selected':'')+'>'+esc(c[lang])+'</option>';
+    });
+    html += '</optgroup>';
+  }
+  return html;
+}
+function openReview(p){
+  drafts=p.rows; draftRaw=p.raw;
+  $('heard').textContent=p.raw; $('fDate').value=iso(p.date);
+  const hi = p.conf>=0.8 && drafts.every(r=>r.amount);
+  const b=$('confBadge');
+  b.className='flag '+(hi?'flag-ok':'flag-chk');
+  b.textContent = hi ? T[lang].high : T[lang].low;
+  $('reviewTitle').textContent = drafts.length>1 ? T[lang].reviewN(drafts.length) : T[lang].review;
+  renderRows(); renderReviewPhoto();
+  $('reviewCard').classList.remove('hidden');
+  $('reviewCard').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function renderRows(){
+  const t=T[lang];
+  $('reviewRows').innerHTML = drafts.map((r,i)=>
+    '<div class="rowc'+(r.amount?'':' rowc-need')+'"><div class="rowhd">'+
+      '<span class="idx">'+(i+1)+'</span>'+
+      '<span class="swatch" style="background:'+catColor(r.category)+'"></span>'+
+      '<select data-f="category" data-i="'+i+'">'+catOptions(r.category)+'</select>'+
+      (drafts.length>1?'<button class="xbtn" data-del="'+i+'">✕</button>':'')+
+    '</div><div class="g3">'+
+      '<div><label class="lbl">'+t.qty+'</label><input type="number" inputmode="numeric" data-f="qty" data-i="'+i+'" value="'+(r.qty??'')+'"></div>'+
+      '<div><label class="lbl">'+t.rate+'</label><input type="number" inputmode="numeric" data-f="rate" data-i="'+i+'" value="'+(r.rate??'')+'"></div>'+
+      '<div><label class="lbl">'+t.amt+'</label><input type="number" inputmode="numeric" data-f="amount" data-i="'+i+'" value="'+(r.amount??'')+'" style="font-weight:700"></div>'+
+    '</div><span class="needamt">'+t.needThisAmt+'</span>'+
+     '<div style="margin-top:10px"><label class="lbl">'+t.item+'</label>'+
+      '<input data-f="item" data-i="'+i+'" value="'+esc(r.item||'')+'" placeholder="'+esc(r.seg||'')+'"></div></div>'
+  ).join('');
+  $('reviewRows').querySelectorAll('[data-f]').forEach(el=>{
+    el.oninput = el.onchange = ()=>{
+      const i=+el.dataset.i, f=el.dataset.f;
+      drafts[i][f] = (f==='category'||f==='item') ? el.value : (el.value===''?null:+el.value);
+      if(f==='qty'||f==='rate'){
+        const q=drafts[i].qty, rt=drafts[i].rate;
+        if(q>0&&rt>0){
+          drafts[i].amount=Math.round(q*rt);
+          const a=$('reviewRows').querySelector('[data-f="amount"][data-i="'+i+'"]');
+          if(a) a.value=drafts[i].amount;
+        }
+      }
+      if(f==='category'){
+        const sw=el.parentElement.querySelector('.swatch'); if(sw) sw.style.background=catColor(el.value);
+      }
+      updateTotal();
+    };
+  });
+  $('reviewRows').querySelectorAll('[data-del]').forEach(b=>{
+    b.onclick=()=>{ drafts.splice(+b.dataset.del,1); renderRows(); };
+  });
+  updateTotal();
+}
+function updateTotal(){
+  const sum = drafts.reduce((s,r)=>s+(+r.amount||0),0);
+  $('reviewTotal').textContent = fmt(sum);
+  $('saveBtn').textContent = T[lang].save + (drafts.length>1?' ('+drafts.length+')':'');
+}
+$('addRowBtn').onclick = ()=>{ drafts.push({category:"misc",item:"",qty:null,rate:null,amount:null,conf:1,seg:""}); renderRows(); };
+function renderReviewPhoto(){
+  $('reviewPhoto').innerHTML = pendingPhoto ? '<img class="thumb" src="'+pendingPhoto+'">' : '';
+}
+function closeReview(){
+  drafts=[]; pendingPhoto=null; draftRaw="";
+  $('reviewCard').classList.add('hidden');
+  $('photoHolder').innerHTML=''; $('live').textContent=''; $('photoInput').value='';
+}
+$('cancelBtn').onclick = closeReview;
+$('saveBtn').onclick = async ()=>{
+  const valid = drafts.filter(r=>+r.amount>0);
+  const blanks = drafts.length - valid.length;
+  if(!valid.length){ showToast(T[lang].needAmt); return; }
+  if(blanks && !confirm(T[lang].skipBlanks(blanks))) return;
+  const date = $('fDate').value, siteId = siteIdOf(activeSite);
+  const batch = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()));
+  const payload = valid.map(r=>({
+    site_id: siteId, txn_date: date, category_code: r.category,
+    item: r.item || null, qty: r.qty, unit_rate: r.rate, amount: +r.amount,
+    source: 'voice', raw_transcript: draftRaw, lang,
+    confidence: r.conf || null, batch_id: batch, entered_by: me ? me.id : null
+  }));
+  const total = valid.reduce((s2,r)=>s2 + +r.amount, 0), n0 = valid.length;
+  $('saveBtn').textContent = '…';
+  const ok = await dbInsertEntries(payload);
+  closeReview();
+  if(ok){ await loadAll(); showToast(T[lang].saved(n0, fmt(total))); }
+  $('rptDate').value = date;
+  renderAll();
+  if(autoPdf) savePDF(date, true);
+};
+
+/* =============== PDF =============== */
+let autoPdf = localStorage.getItem('vx_autopdf') !== '0';
+let dlCap = null;
+claude_downloads();
+async function claude_downloads(){
+  try{ if(window.claude?.use) dlCap = await window.claude.use('downloads'); }catch(_){ dlCap = null; }
+}
+function buildPDF(dateStr){
+  const J = window.jspdf && window.jspdf.jsPDF;
+  if(!J) return null;
+  const rows = dayRows(dateStr); if(!rows.length) return null;
+  const st = site(activeSite), total = rows.reduce((a,e)=>a+e.amount,0);
+  const spent = siteSpent(activeSite);
+  const who = [...new Set(rows.map(e=>e.by).filter(Boolean))].join(', ') || '-';
+  const d = new J({unit:'pt', format:'a4'});
+  const L = 48; let y = 58;
+
+  d.setFillColor(20,25,29); d.rect(0,0,595,86,'F');
+  d.setFillColor(255,206,31); d.rect(0,86,595,5,'F');
+  d.setTextColor(255,255,255); d.setFont('helvetica','bold'); d.setFontSize(19);
+  d.text(String(activeSite||''), L, 46);
+  d.setFont('helvetica','normal'); d.setFontSize(10.5); d.setTextColor(200,205,210);
+  d.text('Daily expense report  |  ' + dateStr, L, 66);
+
+  y = 125;
+  d.setTextColor(20,25,29); d.setFont('helvetica','bold'); d.setFontSize(9.5);
+  d.text('CATEGORY', L, y); d.text('QTY', 320, y); d.text('RATE', 390, y);
+  d.text('AMOUNT (PKR)', 547, y, {align:'right'});
+  d.setDrawColor(20,25,29); d.setLineWidth(1); d.line(L, y+6, 547, y+6);
+  y += 22;
+
+  d.setFont('helvetica','normal'); d.setFontSize(11);
+  rows.forEach(e=>{
+    if(y > 740){ d.addPage(); y = 60; }
+    const c = CATMAP[e.category];
+    d.text((c? c.en : e.category).slice(0,42), L, y);
+    if(e.item){
+      d.setFontSize(8.5); d.setTextColor(110,115,121);
+      d.text(String(e.item).slice(0,52), L, y+11);
+      d.setFontSize(11); d.setTextColor(20,25,29);
+    }
+    d.text(e.qty? String(e.qty) : '', 320, y);
+    d.text(e.rate? fmt(e.rate) : '', 390, y);
+    d.setFont('helvetica','bold');
+    d.text(fmt(e.amount), 547, y, {align:'right'});
+    d.setFont('helvetica','normal');
+    d.setDrawColor(217,215,208); d.setLineWidth(.5);
+    d.line(L, y + (e.item? 17 : 7), 547, y + (e.item? 17 : 7));
+    y += e.item ? 32 : 22;
+  });
+
+  y += 8;
+  d.setDrawColor(20,25,29); d.setLineWidth(1.5); d.line(L, y, 547, y);
+  y += 20;
+  d.setFont('helvetica','bold'); d.setFontSize(14);
+  d.text('TOTAL', L, y); d.text('PKR ' + fmt(total), 547, y, {align:'right'});
+
+  y += 30;
+  d.setFont('helvetica','normal'); d.setFontSize(9.5); d.setTextColor(110,115,121);
+  d.text('Entries: ' + rows.length + '    Recorded by: ' + who, L, y);
+  if(st.covered){
+    y += 14;
+    d.text('Site to date: PKR ' + fmt(spent) + '   (' + fmt(spent/st.covered) + ' per sq ft of ' + fmt(st.covered) + ')', L, y);
+  }
+  if(st.budget){
+    y += 14;
+    d.text('Budget: PKR ' + fmt(st.budget) + '   used ' + Math.round(spent/st.budget*100) + '%', L, y);
+  }
+  y += 18;
+  d.setFontSize(8);
+  d.text('Generated ' + new Date().toLocaleString('en-PK') + ' — Site Expense Voice Log', L, y);
+  return d;
+}
+async function savePDF(dateStr, quiet){
+  const doc = buildPDF(dateStr);
+  if(!doc){ if(!quiet) showToast(T[lang].noDay); return; }
+  const name = (activeSite||'site').replace(/[^\w؀-ۿ -]/g,'').trim().replace(/\s+/g,'-')
+             + '-' + dateStr + '.pdf';
+  try{
+    if(dlCap){
+      await dlCap.save({filename:name, data:doc.output('arraybuffer')});
+    } else {
+      const url = URL.createObjectURL(doc.output('blob'));
+      const a = document.createElement('a');
+      a.href = url; a.download = name; document.body.appendChild(a); a.click();
+      setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 2000);
+    }
+    if(!quiet) showToast(T[lang].pdfSaved);
+  }catch(_){ if(!quiet) showToast(T[lang].pdfBlocked); }
+}
+
+/* =============== edit after submit =============== */
+let editId = null;
+function openEdit(id){
+  const e = entries.find(x=>x.id===id); if(!e) return;
+  editId = id;
+  const t = T[lang];
+  $('eCat').innerHTML = catOptions(e.category);
+  $('eQty').value = e.qty ?? ''; $('eRate').value = e.rate ?? ''; $('eAmt').value = e.amount;
+  $('eDate').value = e.date; $('eItem').value = e.item || ''; $('eWhy').value = '';
+  $('eMeta').textContent = t.recBy + ': ' + (e.by || '—') +
+    (e.at ? '  ·  ' + new Date(e.at).toLocaleString('en-PK') : '');
+  const h = e.hist || [];
+  $('eHist').innerHTML = h.length
+    ? '<div class="hist">' + h.map(x =>
+        '<div>' + esc(x.at ? new Date(x.at).toLocaleString('en-PK') : '') + ' — ' + esc(x.by||'') +
+        ': ' + esc(x.what) + (x.why ? ' (' + esc(x.why) + ')' : '') + '</div>').join('') + '</div>'
+    : '';
+  $('editSheet').classList.remove('hidden');
+}
+function closeEdit(){ editId = null; $('editSheet').classList.add('hidden'); }
+$('eClose').onclick = closeEdit;
+$('eQty').oninput = $('eRate').oninput = ()=>{
+  const q = +$('eQty').value, r = +$('eRate').value;
+  if(q>0 && r>0) $('eAmt').value = Math.round(q*r);
+};
+$('eSave').onclick = async ()=>{
+  const e = entries.find(x=>x.id===editId); if(!e) return;
+  const amt = +$('eAmt').value;
+  if(!amt){ $('eAmt').focus(); return; }
+  const patch = {
+    category_code: $('eCat').value,
+    qty:  $('eQty').value  === '' ? null : +$('eQty').value,
+    unit_rate: $('eRate').value === '' ? null : +$('eRate').value,
+    amount: amt,
+    txn_date: $('eDate').value,
+    item: ($('eItem').value.trim() || null)
+  };
+  const why = $('eWhy').value.trim();
+  if(why) patch.item = (patch.item ? patch.item + ' ' : '') + '[' + why + ']';
+  $('eSave').textContent = '…';
+  const { error } = await sb.from('expenses').update(patch).eq('id', editId);
+  $('eSave').textContent = T[lang].saveChange;
+  if(error){ showToast(error.message); return; }
+  closeEdit(); await loadAll(); renderAll();
+  showToast(T[lang].changeSaved);
+};
+$('eDel').onclick = (ev)=>{
+  const b = ev.currentTarget, id = editId;
+  armOrRun(b, 'del:'+id, T[lang].removeEntry, async ()=>{
+    const { error } = await sb.from('expenses')
+      .update({ deleted_at: new Date().toISOString() }).eq('id', id);
+    if(error){ showToast(error.message); return; }
+    closeEdit(); await loadAll(); renderAll();
+    showToast(T[lang].entryRemoved);
+  });
+};
+$('autoPdf').onchange = e=>{
+  autoPdf = e.target.checked;
+  localStorage.setItem('vx_autopdf', autoPdf ? '1' : '0');
+};
+
+/* =============== ledger rendering =============== */
+function ledgerHTML(rows, t){
+  if(!rows.length) return '<div class="empty">'+t.empty+'</div>';
+  return rows.map(e=>{
+    const bits=[];
+    if(e.qty) bits.push(e.qty+(e.rate?' × '+fmt(e.rate):''));
+    if(e.item) bits.push(esc(e.item));
+    if(e.by) bits.push(t.by+' '+esc(e.by));
+    if(e.photo) bits.push('📎');
+    if(e.editedBy) bits.push(t.editedWord);
+    return '<div class="lrow" data-edit="'+e.id+'"><span class="swatch" style="background:'+catColor(e.category)+'"></span>'+
+      '<span class="t"><b>'+esc(catName(e.category))+'</b>'+
+      (bits.length?'<span>'+bits.join('<span class="sep">|</span>')+'</span>':'')+'</span>'+
+      '<span class="a">'+fmt(e.amount)+'</span></div>';
+  }).join('');
+}
+
+/* =============== render =============== */
+function renderLog(){
+  const t=T[lang], s=site(activeSite), rows=siteEntries(activeSite);
+  const spent = rows.reduce((a,e)=>a+e.amount,0);
+  const todayISO = iso(new Date());
+  const todays = rows.filter(e=>e.date===todayISO);
+  const todayTotal = todays.reduce((a,e)=>a+e.amount,0);
+  const psf = s.covered ? spent/s.covered : null;
+  const pct = s.budget ? spent/s.budget*100 : null;
+
+  /* header strip */
+  $('siteBarName').textContent = activeSite||'';
+  $('siteBarSub').innerHTML = (userName? '<b>'+esc(userName)+'</b>' : '') +
+    (s.covered? '<span class="sep">|</span>'+fmt(s.covered)+' sq ft' : '');
+
+  /* hero */
+  $('todayLab').textContent = t.todayIs + ' ' + niceDate(todayISO);
+  $('todayAmt').textContent = fmt(todayTotal);
+  $('todayMeta').textContent = todays.length ? todays.length+' '+t.entries : t.nothingYet;
+  $('sSpent').textContent = fmt(spent);
+  $('sPsf').textContent   = psf!==null ? fmt(psf) : '—';
+  $('sPct').textContent   = pct!==null ? Math.round(pct)+'%' : '—';
+  $('sSpentL').textContent= t.siteTotal; $('sPsfL').textContent = t.perSqft; $('sPctL').textContent = t.ofBudget;
+
+  /* today ledger */
+  $('countPill').textContent = todays.length;
+  $('list').innerHTML = ledgerHTML(todays.slice(0,12), t);
+  $('allList').innerHTML = ledgerHTML(rows.slice(0,200), t);
+  document.querySelectorAll('#list [data-edit], #allList [data-edit]').forEach(el=>{
+    el.onclick = ()=> openEdit(Number(el.dataset.edit));
+  });
+
+  /* numbers tab */
+  $('kSpent').textContent  = fmt(spent);
+  $('kBudget').textContent = s.budget ? fmt(s.budget) : '—';
+  $('kPsf2').textContent   = psf!==null ? fmt(psf) + (s.budget&&s.covered? ' / '+fmt(s.budget/s.covered) : '') : '—';
+  const bar=$('gaugeBar');
+  bar.style.width = Math.min(pct||0,100)+'%';
+  bar.className = pct===null ? '' : pct>100 ? 'over' : pct>80 ? 'warn' : '';
+  $('noDims').classList.toggle('hidden', !!(s.covered && s.budget));
+  $('noDims').textContent = t.noDims;
+
+  /* category totals + donut */
+  const by={}, byGrp={};
+  rows.forEach(e=>{
+    by[e.category]=(by[e.category]||0)+e.amount;
+    const g = CATMAP[e.category]?CATMAP[e.category].g:'oth';
+    byGrp[g]=(byGrp[g]||0)+e.amount;
+  });
+  let html='';
+  for(const [gk,meta] of Object.entries(GROUPS)){
+    const r = CATS.filter(c=>c.g===gk && by[c.k]).sort((a,b)=>by[b.k]-by[a.k])
+      .map(c=>'<div class="tline"><span>'+esc(c[lang])+'</span><b>'+fmt(by[c.k])+'</b></div>').join('');
+    if(!r) continue;
+    html += '<div class="ghead"><i style="background:'+meta.c+'"></i>'+meta[lang]+'<b>'+fmt(byGrp[gk])+'</b></div>'+r;
+  }
+  $('totals').innerHTML = (html||'<div class="empty">'+t.empty+'</div>') +
+    '<div class="tline tgrand"><span>'+t.total+'</span><span>'+fmt(spent)+'</span></div>';
+
+  const parts = Object.entries(GROUPS).filter(([g])=>byGrp[g]).map(([g,m])=>({v:byGrp[g],c:m.c,l:m[lang]}));
+  $('donut').innerHTML = parts.length ? donutSVG(parts,136) : '';
+  $('donutLegend').innerHTML = parts.length
+    ? parts.sort((a,b)=>b.v-a.v).map(p=>'<div class="tline" style="padding:5px 0;font-size:13.5px">'+
+        '<span style="display:flex;align-items:center;gap:8px"><i style="width:10px;height:10px;background:'+p.c+';display:block"></i>'+p.l+'</span>'+
+        '<b>'+Math.round(p.v/spent*100)+'%</b></div>').join('')
+    : '<div class="empty">'+t.empty+'</div>';
+
+  /* curve */
+  const byDate={};
+  rows.forEach(e=>{ byDate[e.date]=(byDate[e.date]||0)+e.amount; });
+  const dates=Object.keys(byDate).sort();
+  let run=0;
+  const pts = dates.map(d=>{ run+=byDate[d]; return {x:niceDate(d), y:run}; });
+  if(pts.length>1){
+    const peak = Math.max(...pts.map(p=>p.y));
+    const off  = s.budget && s.budget > peak*1.6;
+    $('curve').innerHTML = curveSVG(pts, s.budget||0) +
+      (off ? '<p class="sub" style="margin-top:6px">'+t.budget+' '+fmt(s.budget)+
+             '<span class="sep">|</span>'+Math.round(spent/s.budget*100)+'% '+t.usedWord+'</p>' : '');
+  } else $('curve').innerHTML = '<div class="empty">'+t.needTwo+'</div>';
+
+  renderReport();
+}
+
+function renderAll(){
+  const isLog = (view==='log' && activeSite), isForm = (view==='form');
+  $('siteScreen').classList.toggle('hidden', isLog||isForm);
+  $('formScreen').classList.toggle('hidden', !isForm);
+  $('siteStrip').classList.toggle('hidden', !isLog);
+  $('tabBar').classList.toggle('hidden', !isLog);
+  $('tabRecord').classList.toggle('hidden', !(isLog && tab==='record'));
+  $('tabNumbers').classList.toggle('hidden', !(isLog && tab==='numbers'));
+  document.querySelectorAll('.tabs button').forEach(b=> b.classList.toggle('on', b.dataset.tab===tab));
+  document.body.style.paddingBottom = isLog ? '86px' : '24px';
+  if(isLog) renderLog(); else if(!isForm) renderSites();
+}
+
+/* =============== csv / clear =============== */
+$('csvBtn').onclick = ()=>{
+  const head="date,site,covered_sqft,group,category,item,qty,rate,amount,amount_per_sqft,recorded_by,recorded_at,has_bill,confidence,raw_transcript\n";
+  const body=entries.map(e=>{
+    const cv = site(e.project).covered || '';
+    return [e.date,'"'+e.project+'"',cv,(CATMAP[e.category]?CATMAP[e.category].g:'oth'),e.category,
+      '"'+(e.item||'')+'"',e.qty??'',e.rate??'',e.amount, cv? (e.amount/cv).toFixed(2):'',
+      '"'+(e.by||'')+'"', e.at||'', e.photo?'yes':'no',(e.conf||1).toFixed(2),
+      '"'+(e.raw||'').replace(/"/g,"'")+'"'].join(',');
+  }).join('\n');
+  const csv=head+body;
+  if(navigator.clipboard?.writeText) navigator.clipboard.writeText(csv).then(()=>showToast(T[lang].copied)).catch(()=>{});
+};
+$('refreshBtn').onclick = async ()=>{ $('refreshBtn').textContent='…'; await loadAll(); renderAll(); $('refreshBtn').textContent='↻'; showToast(T[lang].refreshed); };
+
+/* =============== language =============== */
+function applyLang(){
+  const t=T[lang];
+  document.documentElement.lang=lang;
+  const ur = lang==='ur';
+  $('appTitle').textContent=t.title; $('appTitle').classList.toggle('urdu',ur);
+  $('langBtn').textContent=t.btn;
+  $('micLabel').textContent = recording? t.stop : t.hold;
+  $('hint').textContent=t.hint; $('hint').classList.toggle('urdu',ur);
+  $('typeBtn').querySelector('span').textContent=t.type;
+  $('photoBtn').querySelector('span').textContent=t.photo;
+  $('typeGo').textContent=t.readIt;
+  $('reviewTitle').textContent = drafts.length>1 ? t.reviewN(drafts.length) : t.review;
+  $('lblDate').textContent=t.date;
+  $('addRowTxt').textContent=t.addRow; $('totTxt').textContent=t.total;
+  $('cancelBtn').textContent=t.discardBtn;
+  $('todayTitle').textContent=t.todayEntries; $('totalsTitle').textContent=t.totals;
+  $('allEntriesTitle').textContent=t.allEntries;
+  $('goNumbersTxt').textContent=t.seeAll;
+  $('pickTitle').textContent=t.pick; $('allTxt').textContent=t.all;
+  $('changeTxt').textContent=t.change; $('newSiteTxt').textContent=t.newSite;
+  $('kpiTitle').textContent=t.budgetTitle; $('kSpentL').textContent=t.spent;
+  $('kBudgetL').textContent=t.budget; $('kPsfL2').textContent=t.perSqftBudget;
+  $('benchTitle').textContent=t.bench; $('benchTip').textContent=t.benchTip;
+  $('mixTitle').textContent=t.mix; $('curveTitle').textContent=t.curve;
+  $('rptTitle').textContent=t.rpt; $('rptShareTxt').textContent=t.send;
+  $('rptPrintTxt').textContent=t.pdf; $('csvTxt').textContent=t.csv;
+  $('refreshTxt').textContent=t.refresh;
+  $('tabRecordTxt').textContent=t.tabRecord; $('tabNumbersTxt').textContent=t.tabNumbers;
+  $('lfName').textContent=t.fName; $('lfPlot').textContent=t.fPlot; $('lfFloors').textContent=t.fFloors;
+  $('lfLen').textContent=t.fLen; $('lfWid').textContent=t.fWid; $('lfCovered').textContent=t.fCovered;
+  $('lfBudget').textContent=t.fBudget; $('lfStart').textContent=t.fStart; $('lfTarget').textContent=t.fTarget;
+  $('coveredTip').textContent=t.coveredTip; $('formSave').textContent=t.saveSite;
+  $('formCancel').textContent=t.cancel;
+  renderWho();
+  $('authTitle').textContent = t.signIn; $('authSub').textContent = t.signInSub;
+  $('auGo').textContent = t.signIn; $('auSwitch').textContent = t.createAcc;
+  $('autoPdf').checked = autoPdf;
+  $('autoPdfTxt').textContent = t.autoPdf;
+  $('editTitle').textContent = t.editTitle;
+  $('elCat').textContent=t.cat||'Category'; $('elQty').textContent=t.qty; $('elRate').textContent=t.rate;
+  $('elAmt').textContent=t.amt; $('elDate').textContent=t.date; $('elItem').textContent=t.item;
+  $('elWhy').textContent=t.why; $('eClose').textContent=t.close; $('eSave').textContent=t.saveChange;
+  $('eDel').textContent=t.removeEntry;
+  localStorage.setItem('vx_lang',lang);
+  if(drafts.length) renderRows(); else $('saveBtn').textContent=t.save;
+  renderAll();
+}
+$('langBtn').onclick = ()=>{ lang=(lang==='en')?'ur':'en'; applyLang(); };
+
+
+/* ===================== Supabase data layer ===================== */
+const mapSite = r => ({
+  id:r.id, name:r.name, city:r.city,
+  plot:r.plot_area_sqyd, floors:r.floors, len:r.plot_length_ft, wid:r.plot_width_ft,
+  covered:r.covered_area_sqft, budget:r.budget_total,
+  start:r.start_date, target:r.target_end_date, status:r.status
+});
+const siteById = id => sites.find(s=>s.id===id);
+const siteIdOf = name => (sites.find(s=>s.name===name)||{}).id;
+const mapEntry = r => ({
+  id:r.id, site_id:r.site_id, project:(siteById(r.site_id)||{}).name || '',
+  date:r.txn_date, category:r.category_code, item:r.item||'',
+  qty:r.qty!=null? Number(r.qty):null, rate:r.unit_rate!=null? Number(r.unit_rate):null,
+  amount:Number(r.amount), by:profiles[r.entered_by]||'', at:r.created_at,
+  photo:null, raw:r.raw_transcript||'', conf:r.confidence!=null? Number(r.confidence):1,
+  edited:!!r.edited_at
+});
+
+async function loadAll(){
+  const [{data:ps}, {data:ss}, {data:us}] = await Promise.all([
+    sb.from('profiles').select('id,full_name,email,role'),
+    sb.from('sites').select('*').order('name'),
+    sb.from('user_sites').select('user_id,site_id')
+  ]);
+  team = ps || []; assigns = us || [];
+  profiles = Object.fromEntries((ps||[]).map(p=>[p.id, p.full_name||'']));
+  const mine = (ps||[]).find(p=>p.id===me.id);
+  if(mine){ myRole = mine.role || 'foreman'; if(mine.full_name) userName = mine.full_name; }
+  sites = (ss||[]).map(mapSite);
+  archived = sites.filter(s=>s.status==='archived').map(s=>s.name);
+  if(activeSite && !siteNames().includes(activeSite)) activeSite = null;
+
+  const { data:es, error } = await sb.from('expenses')
+    .select('*').is('deleted_at', null)
+    .order('txn_date',{ascending:false}).order('created_at',{ascending:false}).limit(2000);
+  if(!error) entries = (es||[]).map(mapEntry);
+  persist();
+}
+
+/* queue anything that fails to reach the server, retry on next load */
+function queueRows(rows){
+  const q = JSON.parse(localStorage.getItem('vx_queue')||'[]');
+  localStorage.setItem('vx_queue', JSON.stringify(q.concat(rows)));
+}
+async function flushQueue(){
+  const q = JSON.parse(localStorage.getItem('vx_queue')||'[]');
+  if(!q.length) return;
+  const { error } = await sb.from('expenses').insert(q);
+  if(!error) localStorage.removeItem('vx_queue');
+}
+
+async function dbInsertEntries(rows){
+  const { error } = await sb.from('expenses').insert(rows);
+  if(error){ queueRows(rows); showToast(T[lang].savedOffline); return false; }
+  return true;
+}
+
+/* ===================== auth ===================== */
+async function initDb(){
+  if(!window.supabase){ showToast('Could not load the database library.'); return; }
+  sb = window.supabase.createClient(SB_URL, SB_KEY);
+  const { data:{ session } } = await sb.auth.getSession();
+  if(session){ me = session.user; await afterLogin(); }
+  else showAuth();
+}
+function showAuth(){
+  $('authScreen').classList.remove('hidden');
+  $('siteScreen').classList.add('hidden');
+  $('formScreen').classList.add('hidden');
+  $('tabRecord').classList.add('hidden');
+  $('tabNumbers').classList.add('hidden');
+  $('tabBar').classList.add('hidden');
+  $('siteStrip').classList.add('hidden');
+  $('outBtn').classList.add('hidden');
+}
+async function afterLogin(){
+  $('authScreen').classList.add('hidden');
+  $('outBtn').classList.remove('hidden');
+  loadCache();            // show something immediately
+  renderAll();
+  await loadAll();
+  await flushQueue();
+  if(!userName){
+    const guess = (me.email||'').split('@')[0];
+    userName = guess;
+    await sb.from('profiles').upsert({ id: me.id, full_name: guess }).select();
+  }
+  view = (localStorage.getItem('vx_view')==='log' && activeSite) ? 'log' : 'sites';
+  renderAll();
+}
+$('auGo').onclick = async ()=>{
+  const email = $('auEmail').value.trim(), pass = $('auPass').value;
+  if(!email || !pass) return;
+  $('auMsg').textContent = '';
+  $('auGo').textContent = '…';
+  let data, error;
+  if(signUpMode){
+    const full = $('auName').value.trim();
+    ({ data, error } = await sb.auth.signUp({
+      email, password: pass, options:{ data:{ full_name: full || email.split('@')[0] } }
+    }));
+  } else {
+    ({ data, error } = await sb.auth.signInWithPassword({ email, password: pass }));
+  }
+  $('auGo').textContent = signUpMode ? T[lang].createAcc : T[lang].signIn;
+  if(error){ $('auMsg').textContent = error.message; return; }
+  if(!data.session){ $('auMsg').textContent = T[lang].checkMail; return; }
+  me = data.user; $('auPass').value = ''; signUpMode = false;
+  await afterLogin();
+};
+$('auPass').onkeydown = e=>{ if(e.key==='Enter') $('auGo').click(); };
+
+let signUpMode = false;
+$('auSwitch').onclick = ()=>{
+  signUpMode = !signUpMode;
+  $('auNameWrap').classList.toggle('hidden', !signUpMode);
+  $('auGo').textContent   = signUpMode ? T[lang].createAcc : T[lang].signIn;
+  $('auSwitch').textContent = signUpMode ? T[lang].haveAcc : T[lang].createAcc;
+  $('authTitle').textContent = signUpMode ? T[lang].createAcc : T[lang].signIn;
+  $('authSub').textContent   = signUpMode ? T[lang].signUpSub : T[lang].signInSub;
+  $('auMsg').textContent = '';
+};
+$('outBtn').onclick = async ()=>{
+  await sb.auth.signOut();
+  localStorage.removeItem('vx_cache'); localStorage.removeItem('vx_view');
+  sites=[]; entries=[]; archived=[]; activeSite=null; me=null;
+  showAuth();
+};
+
+$('rptDate').value = iso(new Date());
+initSpeech(); applyLang(); initDb();
+
+</script>
+</body>
+</html>
