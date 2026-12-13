@@ -1,0 +1,17 @@
+{
+  "name": "Site Expense — Voice Log",
+  "short_name": "Site Expense",
+  "description": "Speak site expenses in Urdu or English; they land in the office ledger.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#14191D",
+  "theme_color": "#14191D",
+  "lang": "en",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

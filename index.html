@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14191D">
 <title>Site Expense — Voice Log</title>
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet">
@@ -455,6 +456,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:22px 16px 0;l
   </div>
   <div class="f" style="margin-top:12px"><label class="lbl" id="elWhy">Why the change</label>
     <input id="eWhy" placeholder="wrong amount, wrong category…"></div>
+  <div id="eBill" style="margin-top:10px"></div>
   <p class="sub" id="eMeta"></p>
   <div id="eHist"></div>
   <div style="display:flex;gap:10px;margin-top:16px">
@@ -550,10 +552,12 @@ const T = {
     createAcc:"Create an account", haveAcc:"I already have an account",
     signUpSub:"Make your account, then ask the owner to give you a site.",
     checkMail:"Account made. Ask the owner to assign you a site, then sign in.",
-    team:"Team", teamTip:"A foreman makes his own account on the sign-in screen, then you tick the sites he may log to.",
+    team:"Team", teamTip:"A foreman makes his own account on the sign-in screen, then you tick the sites he may log to. Forgot a password? Reset it in Supabase → Authentication → the user.",
     roleForeman:"Foreman", roleOwner:"Owner", ownerAll:"Owners see every site.",
     noTeam:"Nobody has signed up yet.", roleSaved:"Role updated",
     assigned:"Site assigned", unassigned:"Site removed", savedOffline:"No signal — saved on the phone, will sync", needThisAmt:"Amount not heard — type it",
+    vendor:"Shop / vendor", vendorPh:"optional", bill:"Bill", billFail:"Entry saved — bill photo did not upload",
+    queueSent:n=>n+" offline "+(n===1?"entry":"entries")+" synced", queueDead:n=>n+" offline "+(n===1?"entry":"entries")+" could not sync — tell the owner",
     skipBlanks:n=>n+(n>1?" rows have":" row has")+" no amount and will be skipped. Save the rest?",
     hint:"Say them one after another. It keeps listening until you tap again.",
     type:"Type it", photo:"Add bill", readIt:"Read it",
@@ -598,10 +602,12 @@ const T = {
     createAcc:"نیا اکاؤنٹ بنائیں", haveAcc:"میرا اکاؤنٹ پہلے سے ہے",
     signUpSub:"اکاؤنٹ بنائیں، پھر مالک سے سائٹ تفویض کروائیں۔",
     checkMail:"اکاؤنٹ بن گیا۔ مالک سے سائٹ تفویض کروا کر داخل ہوں۔",
-    team:"ٹیم", teamTip:"فورمین خود اکاؤنٹ بناتا ہے، پھر آپ اس کی سائٹس منتخب کرتے ہیں۔",
+    team:"ٹیم", teamTip:"فورمین خود اکاؤنٹ بناتا ہے، پھر آپ اس کی سائٹس منتخب کرتے ہیں۔ پاس ورڈ بھول جائیں تو Supabase سے ری سیٹ کریں۔",
     roleForeman:"فورمین", roleOwner:"مالک", ownerAll:"مالک کو تمام سائٹس نظر آتی ہیں۔",
     noTeam:"ابھی کوئی رجسٹر نہیں ہوا۔", roleSaved:"رول اپ ڈیٹ ہو گیا",
     assigned:"سائٹ تفویض", unassigned:"سائٹ ہٹا دی", savedOffline:"سگنل نہیں — فون پر محفوظ، بعد میں سنک ہوگا", needThisAmt:"رقم سنائی نہیں دی — خود لکھیں",
+    vendor:"دکان / سپلائر", vendorPh:"اختیاری", bill:"بل", billFail:"اندراج محفوظ — بل کی تصویر اپلوڈ نہیں ہوئی",
+    queueSent:n=>n+" محفوظ اندراج سنک ہو گئے", queueDead:n=>n+" اندراج سنک نہیں ہو سکے — مالک کو بتائیں",
     skipBlanks:n=>n+" سطروں میں رقم نہیں، وہ چھوڑ دی جائیں گی۔ باقی محفوظ کریں؟",
     hint:"ایک کے بعد ایک بولتے جائیں۔ دوبارہ دبانے تک سنتا رہے گا۔",
     type:"لکھیں", photo:"بل لگائیں", readIt:"پڑھیں",
@@ -696,16 +702,16 @@ function keywordHits(raw){
 function detectCategory(raw){
   const hits = keywordHits(raw);
   if(!hits.length) return null;
-  let best=hits[0];
-  for(const h of hits) if(h.len > best.len) best = h;   // longest keyword wins
-  return best.k;
+  /* the head the foreman said FIRST wins; a longer keyword only wins at the same spot */
+  return hits[0].k;
 }
 function categoryHits(raw){
   const hits = keywordHits(raw), out=[];
   for(const h of hits){
     const p = out[out.length-1];
     if(p && h.pos < p.pos + p.len) continue;
-    if(p && p.k === h.k) continue;
+    /* same head twice is a second expense only when a number sits between them */
+    if(p && p.k === h.k && !/\d/.test((' '+raw.toLowerCase()+' ').slice(p.pos+p.len, h.pos))) continue;
     out.push(h);
   }
   return out;
@@ -729,11 +735,16 @@ let userName = localStorage.getItem('vx_user') || '';
 
 const $ = id => document.getElementById(id);
 const fmt = n => (n==null||isNaN(n)) ? "—" : Math.round(Number(n)).toLocaleString('en-PK');
-const iso = d => new Date(d).toISOString().slice(0,10);
+const iso = d => { const x = (d instanceof Date) ? d : new Date(d);
+  return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); };
+const todayISO = () => iso(new Date());
 const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const site = n => sites.find(s=>s.name===n) || {};
 const siteEntries = n => entries.filter(e=>e.project===n);
 const siteSpent = n => siteEntries(n).reduce((s,e)=>s+e.amount,0);
+/* rows that belong on one day's report for the open site */
+const dayRows = dstr => siteEntries(activeSite).filter(e=>e.date===dstr)
+  .sort((a,b)=> String(a.at||'').localeCompare(String(b.at||'')));
 const niceDate = d => new Date(d+'T00:00').toLocaleDateString('en-PK',{day:'numeric',month:'short'});
 
 function persist(){
@@ -761,6 +772,7 @@ function detectDate(raw){
 
 /* =============== multi-entry parsing =============== */
 const CONNECTOR = /(?:\s*[,،;+]\s*|\s+(?:and|aur|or|phir|then|plus|also|uske baad|baad mein)\s+)/gi;
+const joinDigitCommas = s => String(s).replace(/(\d)\s*,\s*(?=\d{3}(?!\d))/g,'$1');
 function splitSegments(raw){
   let segs = raw.split(CONNECTOR).map(s=>s.trim()).filter(Boolean);
   if(segs.length===1){
@@ -810,7 +822,8 @@ function parseSegment(seg){
   if(cat) conf+=0.30; if(amount) conf+=0.22; if(rm||rm2) conf+=0.06;
   return {category:cat||"misc", item:"", qty, rate, amount, conf:Math.min(conf,0.98), seg};
 }
-function parseAll(raw){
+function parseAll(rawIn){
+  const raw = joinDigitCommas(rawIn);
   /* a row the recogniser gave a category but no amount is NOT discarded —
      it is shown with a blank amount so the foreman types it instead of losing it */
   const all = splitSegments(raw).map(parseSegment);
@@ -1215,17 +1228,19 @@ function renderRows(){
       '<select data-f="category" data-i="'+i+'">'+catOptions(r.category)+'</select>'+
       (drafts.length>1?'<button class="xbtn" data-del="'+i+'">✕</button>':'')+
     '</div><div class="g3">'+
-      '<div><label class="lbl">'+t.qty+'</label><input type="number" inputmode="numeric" data-f="qty" data-i="'+i+'" value="'+(r.qty??'')+'"></div>'+
+      '<div><label class="lbl">'+t.qty+(UNITS[r.category]?' ('+esc(UNITS[r.category])+')':'')+'</label><input type="number" inputmode="numeric" data-f="qty" data-i="'+i+'" value="'+(r.qty??'')+'"></div>'+
       '<div><label class="lbl">'+t.rate+'</label><input type="number" inputmode="numeric" data-f="rate" data-i="'+i+'" value="'+(r.rate??'')+'"></div>'+
       '<div><label class="lbl">'+t.amt+'</label><input type="number" inputmode="numeric" data-f="amount" data-i="'+i+'" value="'+(r.amount??'')+'" style="font-weight:700"></div>'+
     '</div><span class="needamt">'+t.needThisAmt+'</span>'+
-     '<div style="margin-top:10px"><label class="lbl">'+t.item+'</label>'+
-      '<input data-f="item" data-i="'+i+'" value="'+esc(r.item||'')+'" placeholder="'+esc(r.seg||'')+'"></div></div>'
+     '<div class="g2" style="margin-top:10px">'+
+      '<div><label class="lbl">'+t.item+'</label><input data-f="item" data-i="'+i+'" value="'+esc(r.item||'')+'" placeholder="'+esc(r.seg||'')+'"></div>'+
+      '<div><label class="lbl">'+t.vendor+'</label><input data-f="vendor" data-i="'+i+'" value="'+esc(r.vendor||'')+'" placeholder="'+esc(t.vendorPh)+'"></div>'+
+     '</div></div>'
   ).join('');
   $('reviewRows').querySelectorAll('[data-f]').forEach(el=>{
     el.oninput = el.onchange = ()=>{
       const i=+el.dataset.i, f=el.dataset.f;
-      drafts[i][f] = (f==='category'||f==='item') ? el.value : (el.value===''?null:+el.value);
+      drafts[i][f] = (f==='category'||f==='item'||f==='vendor') ? el.value : (el.value===''?null:+el.value);
       if(f==='qty'||f==='rate'){
         const q=drafts[i].qty, rt=drafts[i].rate;
         if(q>0&&rt>0){
@@ -1250,7 +1265,7 @@ function updateTotal(){
   $('reviewTotal').textContent = fmt(sum);
   $('saveBtn').textContent = T[lang].save + (drafts.length>1?' ('+drafts.length+')':'');
 }
-$('addRowBtn').onclick = ()=>{ drafts.push({category:"misc",item:"",qty:null,rate:null,amount:null,conf:1,seg:""}); renderRows(); };
+$('addRowBtn').onclick = ()=>{ drafts.push({category:"misc",item:"",vendor:"",qty:null,rate:null,amount:null,conf:1,seg:""}); renderRows(); };
 function renderReviewPhoto(){
   $('reviewPhoto').innerHTML = pendingPhoto ? '<img class="thumb" src="'+pendingPhoto+'">' : '';
 }
@@ -1261,26 +1276,37 @@ function closeReview(){
 }
 $('cancelBtn').onclick = closeReview;
 $('saveBtn').onclick = async ()=>{
+  const btn = $('saveBtn');
+  if(btn.disabled) return;
   const valid = drafts.filter(r=>+r.amount>0);
   const blanks = drafts.length - valid.length;
   if(!valid.length){ showToast(T[lang].needAmt); return; }
   if(blanks && !confirm(T[lang].skipBlanks(blanks))) return;
   const date = $('fDate').value, siteId = siteIdOf(activeSite);
   const batch = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()));
+  btn.disabled = true; btn.textContent = '…';
+  let billUrl = null, photoWas = pendingPhoto;
+  if(photoWas) billUrl = await uploadBill(photoWas, siteId, batch);
   const payload = valid.map(r=>({
     site_id: siteId, txn_date: date, category_code: r.category,
-    item: r.item || null, qty: r.qty, unit_rate: r.rate, amount: +r.amount,
-    source: 'voice', raw_transcript: draftRaw, lang,
+    item: r.item || null, vendor: (r.vendor||'').trim() || null,
+    qty: r.qty, unit: UNITS[r.category] || null, unit_rate: r.rate, amount: +r.amount,
+    source: photoWas ? 'photo' : 'voice', raw_transcript: draftRaw, lang, bill_url: billUrl,
     confidence: r.conf || null, batch_id: batch, entered_by: me ? me.id : null
   }));
   const total = valid.reduce((s2,r)=>s2 + +r.amount, 0), n0 = valid.length;
-  $('saveBtn').textContent = '…';
-  const ok = await dbInsertEntries(payload);
+  let ok = false;
+  try{ ok = await dbInsertEntries(payload); }
+  finally{ btn.disabled = false; btn.textContent = T[lang].save; }
   closeReview();
-  if(ok){ await loadAll(); showToast(T[lang].saved(n0, fmt(total))); }
+  if(ok){
+    await loadAll();
+    showToast(T[lang].saved(n0, fmt(total)));
+    if(photoWas && !billUrl) setTimeout(()=>showToast(T[lang].billFail), 1200);
+  }
   $('rptDate').value = date;
   renderAll();
-  if(autoPdf) savePDF(date, true);
+  if(ok && autoPdf) savePDF(date, true);
 };
 
 /* =============== PDF =============== */
@@ -1376,7 +1402,7 @@ async function savePDF(dateStr, quiet){
 
 /* =============== edit after submit =============== */
 let editId = null;
-function openEdit(id){
+async function openEdit(id){
   const e = entries.find(x=>x.id===id); if(!e) return;
   editId = id;
   const t = T[lang];
@@ -1385,13 +1411,16 @@ function openEdit(id){
   $('eDate').value = e.date; $('eItem').value = e.item || ''; $('eWhy').value = '';
   $('eMeta').textContent = t.recBy + ': ' + (e.by || '—') +
     (e.at ? '  ·  ' + new Date(e.at).toLocaleString('en-PK') : '');
-  const h = e.hist || [];
+  $('eBill').innerHTML = e.photo ? '<a href="'+esc(e.photo)+'" target="_blank" rel="noopener"><img class="thumb" src="'+esc(e.photo)+'"></a>' : '';
+  $('eHist').innerHTML = '';
+  $('editSheet').classList.remove('hidden');
+  const h = await entryHistory(id);
+  if(editId !== id) return;
   $('eHist').innerHTML = h.length
     ? '<div class="hist">' + h.map(x =>
         '<div>' + esc(x.at ? new Date(x.at).toLocaleString('en-PK') : '') + ' — ' + esc(x.by||'') +
         ': ' + esc(x.what) + (x.why ? ' (' + esc(x.why) + ')' : '') + '</div>').join('') + '</div>'
     : '';
-  $('editSheet').classList.remove('hidden');
 }
 function closeEdit(){ editId = null; $('editSheet').classList.add('hidden'); }
 $('eClose').onclick = closeEdit;
@@ -1411,8 +1440,7 @@ $('eSave').onclick = async ()=>{
     txn_date: $('eDate').value,
     item: ($('eItem').value.trim() || null)
   };
-  const why = $('eWhy').value.trim();
-  if(why) patch.item = (patch.item ? patch.item + ' ' : '') + '[' + why + ']';
+  patch.edit_reason = $('eWhy').value.trim() || null;
   $('eSave').textContent = '…';
   const { error } = await sb.from('expenses').update(patch).eq('id', editId);
   $('eSave').textContent = T[lang].saveChange;
@@ -1440,11 +1468,12 @@ function ledgerHTML(rows, t){
   if(!rows.length) return '<div class="empty">'+t.empty+'</div>';
   return rows.map(e=>{
     const bits=[];
-    if(e.qty) bits.push(e.qty+(e.rate?' × '+fmt(e.rate):''));
+    if(e.qty) bits.push(e.qty+(e.unit?' '+esc(e.unit):'')+(e.rate?' × '+fmt(e.rate):''));
     if(e.item) bits.push(esc(e.item));
+    if(e.vendor) bits.push(esc(e.vendor));
     if(e.by) bits.push(t.by+' '+esc(e.by));
     if(e.photo) bits.push('📎');
-    if(e.editedBy) bits.push(t.editedWord);
+    if(e.edited) bits.push(t.editedWord);
     return '<div class="lrow" data-edit="'+e.id+'"><span class="swatch" style="background:'+catColor(e.category)+'"></span>'+
       '<span class="t"><b>'+esc(catName(e.category))+'</b>'+
       (bits.length?'<span>'+bits.join('<span class="sep">|</span>')+'</span>':'')+'</span>'+
@@ -1629,10 +1658,39 @@ const mapEntry = r => ({
   date:r.txn_date, category:r.category_code, item:r.item||'',
   qty:r.qty!=null? Number(r.qty):null, rate:r.unit_rate!=null? Number(r.unit_rate):null,
   amount:Number(r.amount), by:profiles[r.entered_by]||'', at:r.created_at,
-  photo:null, raw:r.raw_transcript||'', conf:r.confidence!=null? Number(r.confidence):1,
-  edited:!!r.edited_at
+  photo:r.bill_url||null, unit:r.unit||'', vendor:r.vendor||'',
+  raw:r.raw_transcript||'', conf:r.confidence!=null? Number(r.confidence):1,
+  edited:!!r.edited_at, editedAt:r.edited_at||null, why:r.edit_reason||''
 });
 
+let UNITS = {};
+async function loadUnits(){
+  try{ const {data} = await sb.from('categories').select('code,default_unit');
+    UNITS = Object.fromEntries((data||[]).map(c=>[c.code, c.default_unit||''])); }catch(_){}
+}
+async function uploadBill(dataUrl, siteId, batch){
+  try{
+    const blob = await (await fetch(dataUrl)).blob();
+    const path = siteId + '/' + todayISO() + '/' + batch + '.jpg';
+    const { error } = await sb.storage.from('bills').upload(path, blob, {contentType:'image/jpeg', upsert:true});
+    if(error) return null;
+    return sb.storage.from('bills').getPublicUrl(path).data.publicUrl || null;
+  }catch(_){ return null; }
+}
+async function entryHistory(id){
+  try{
+    const { data } = await sb.from('expense_history')
+      .select('changed_at,changed_by,before,after').eq('expense_id', id)
+      .order('changed_at',{ascending:false}).limit(20);
+    const F = [['amount','Amount'],['category_code','Head'],['txn_date','Date'],['qty','Qty'],['unit_rate','Rate'],['item','Note'],['deleted_at','Removed']];
+    return (data||[]).map(h=>{
+      const b=h.before||{}, a=h.after||{}, ch=[];
+      for(const [k,lbl] of F) if(String(b[k]??'') !== String(a[k]??''))
+        ch.push(lbl+': '+(b[k]??'—')+' → '+(a[k]??'—'));
+      return { at:h.changed_at, by:profiles[h.changed_by]||'', what: ch.join(', ')||'edited', why:(a.edit_reason||'') };
+    });
+  }catch(_){ return []; }
+}
 async function loadAll(){
   const [{data:ps}, {data:ss}, {data:us}] = await Promise.all([
     sb.from('profiles').select('id,full_name,email,role'),
@@ -1640,6 +1698,7 @@ async function loadAll(){
     sb.from('user_sites').select('user_id,site_id')
   ]);
   team = ps || []; assigns = us || [];
+  if(!Object.keys(UNITS).length) loadUnits();
   profiles = Object.fromEntries((ps||[]).map(p=>[p.id, p.full_name||'']));
   const mine = (ps||[]).find(p=>p.id===me.id);
   if(mine){ myRole = mine.role || 'foreman'; if(mine.full_name) userName = mine.full_name; }
@@ -1655,15 +1714,32 @@ async function loadAll(){
 }
 
 /* queue anything that fails to reach the server, retry on next load */
+function readQueue(){
+  let q = [];
+  try{ q = JSON.parse(localStorage.getItem('vx_queue')||'[]'); }catch(_){ q = []; }
+  if(q.length && q[0] && q[0].site_id) q = [{rows:q, tries:0}];   /* older format */
+  return q;
+}
 function queueRows(rows){
-  const q = JSON.parse(localStorage.getItem('vx_queue')||'[]');
-  localStorage.setItem('vx_queue', JSON.stringify(q.concat(rows)));
+  const q = readQueue(); q.push({rows, tries:0});
+  localStorage.setItem('vx_queue', JSON.stringify(q));
 }
 async function flushQueue(){
-  const q = JSON.parse(localStorage.getItem('vx_queue')||'[]');
-  if(!q.length) return;
-  const { error } = await sb.from('expenses').insert(q);
-  if(!error) localStorage.removeItem('vx_queue');
+  const q = readQueue(); if(!q.length) return;
+  const keep = []; let sent = 0, dead = 0;
+  for(const b of q){
+    const { error } = await sb.from('expenses').insert(b.rows);
+    if(!error){ sent += b.rows.length; continue; }
+    b.tries = (b.tries||0) + 1; b.err = error.message;
+    if(b.tries >= 4){
+      dead += b.rows.length;
+      const f = JSON.parse(localStorage.getItem('vx_queue_failed')||'[]');
+      f.push(b); localStorage.setItem('vx_queue_failed', JSON.stringify(f));
+    } else keep.push(b);
+  }
+  localStorage.setItem('vx_queue', JSON.stringify(keep));
+  if(sent) showToast(T[lang].queueSent(sent));
+  if(dead) showToast(T[lang].queueDead(dead));
 }
 
 async function dbInsertEntries(rows){
@@ -1747,6 +1823,11 @@ $('outBtn').onclick = async ()=>{
 $('rptDate').value = iso(new Date());
 initSpeech(); applyLang(); initDb();
 
+</script>
+<script>
+if('serviceWorker' in navigator) window.addEventListener('load',()=>{
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+});
 </script>
 </body>
 </html>
