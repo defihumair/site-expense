@@ -187,6 +187,7 @@ h2{font-family:var(--cond);font-size:17px;font-weight:700;margin:0 0 12px;letter
 .ownernote svg{color:var(--hivis-dk);flex:none;margin-top:1px}
 .ownernote b{display:block;font-family:var(--cond);font-size:19px;letter-spacing:.3px;text-transform:uppercase;margin-bottom:3px}
 .ownernote span{display:block;font-size:13px;color:var(--muted);line-height:1.45}
+.ownernote .learn{margin-top:7px;font-size:12px;font-weight:700;color:var(--hivis-dk);letter-spacing:.2px}
 .person.off{opacity:.55}
 .person{border:1.5px solid var(--rule);padding:12px;margin-bottom:10px;background:var(--panel)}
 .person .ph{display:flex;align-items:center;gap:10px}
@@ -348,7 +349,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:22px 16px 0;l
   <div class="wrap" style="padding:0 16px">
     <div class="ownernote hidden" id="ownerNote">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2 4 6v6c0 5 3.4 9.4 8 10 4.6-.6 8-5 8-10V6l-8-4zm0 6a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm0 5.5c1.7 0 5 .9 5 2.6V17H7v-.9c0-1.7 3.3-2.6 5-2.6z"/></svg>
-      <div><b id="ownerNoteT">You are the owner</b><span id="ownerNoteS">Foremen record the day here. You review the ledger, correct anything wrong and take the PDF.</span></div>
+      <div><b id="ownerNoteT">You are the owner</b><span id="ownerNoteS">Foremen record the day here. You review the ledger, correct anything wrong and take the PDF.</span><span id="learnLine" class="learn"></span></div>
     </div>
     <div class="capture" id="captureCard">
       <button id="mic">
@@ -573,6 +574,7 @@ const T = {
     noAccess:"no access", removeUser:"Remove access", restoreUser:"Give access back",
     removeUserAsk:"Remove this foreman's access? His past entries stay in the ledger.",
     userRemoved:"Access removed", userRestored:"Access restored",
+    learned:n=>"Learned "+n+" of your crew's "+(n===1?"phrase":"phrases")+" so far",
     ownerIs:"You are the owner", ownerDoes:"Foremen record the day here. You review the ledger, correct anything wrong and take the PDF.",
     vendor:"Shop / vendor", vendorPh:"optional", bill:"Bill", billFail:"Entry saved — bill photo did not upload",
     queueSent:n=>n+" offline "+(n===1?"entry":"entries")+" synced", queueDead:n=>n+" offline "+(n===1?"entry":"entries")+" could not sync — tell the owner",
@@ -627,6 +629,7 @@ const T = {
     noAccess:"رسائی بند", removeUser:"رسائی ہٹائیں", restoreUser:"رسائی بحال کریں",
     removeUserAsk:"اس فورمین کی رسائی ہٹا دیں؟ پرانے اندراج محفوظ رہیں گے۔",
     userRemoved:"رسائی ہٹا دی", userRestored:"رسائی بحال",
+    learned:n=>"اب تک "+n+" جملے سیکھ چکا ہے",
     ownerIs:"آپ مالک ہیں", ownerDoes:"فورمین یہاں اندراج کرتے ہیں۔ آپ لیجر دیکھیں، غلطی درست کریں اور پی ڈی ایف لیں۔",
     vendor:"دکان / سپلائر", vendorPh:"اختیاری", bill:"بل", billFail:"اندراج محفوظ — بل کی تصویر اپلوڈ نہیں ہوئی",
     queueSent:n=>n+" محفوظ اندراج سنک ہو گئے", queueDead:n=>n+" اندراج سنک نہیں ہو سکے — مالک کو بتائیں",
@@ -721,6 +724,69 @@ function keywordHits(raw){
   }
   return hits.sort((a,b)=>a.pos-b.pos || b.len-a.len);
 }
+/* ============ learned vocabulary ============
+   Whatever a person corrects in the review card or the edit sheet is stored
+   against the words that produced it, and read back here on the next load.
+   An exact phrase wins outright; a word corrected the same way 3 times
+   joins the dictionary for good. Nothing here costs a request. */
+const STOP = new Set(['aur','or','ka','ki','ke','ko','ne','se','me','mein','par','hai','hain','tha','the','thi',
+  'aaj','kal','phir','then','and','the','for','ek','do','teen','char','paanch','humne','hum','usko','us','is',
+  'diye','diya','di','liye','liya','aaye','aya','gaya','gaye','kaam','wala','wale','wali','kuch','sab','bhi',
+  'rupay','rupaye','rupees','rupee','rs','pkr','hazaar','hazar','lakh','lac','crore','thousand','sau','hundred']);
+function phraseKey(seg){
+  return String(seg||'').toLowerCase()
+    .replace(/[\u0660-\u0669\d]+/g,' ')
+    .replace(/[^\p{L}\s]/gu,' ')
+    .split(/\s+/).filter(w=>w.length>2 && !STOP.has(w))
+    .slice(0,8).join(' ').trim();
+}
+let LEARNED = new Map();        /* whole phrase -> head          */
+let LEARNEDW = new Map();       /* single word  -> head (3 hits) */
+async function loadLearned(){
+  try{
+    const { data } = await sb.from('v_learned_phrases').select('phrase,category_code,hits');
+    if(!data) return;
+    const best = new Map(), word = new Map();
+    for(const r of data){
+      const cur = best.get(r.phrase);
+      if(!cur || r.hits > cur.hits) best.set(r.phrase, {k:r.category_code, hits:r.hits});
+      for(const w of r.phrase.split(' ')){
+        if(w.length < 4) continue;
+        const m = word.get(w) || {};
+        m[r.category_code] = (m[r.category_code]||0) + r.hits;
+        word.set(w, m);
+      }
+    }
+    LEARNED = new Map([...best].map(([p,v])=>[p, v.k]));
+    LEARNEDW = new Map();
+    for(const [w, counts] of word){
+      const rank = Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+      const total = rank.reduce((a,[,n])=>a+n, 0);
+      /* three corrections, and four out of five agree */
+      if(rank[0][1] >= 3 && rank[0][1]/total >= 0.8 && !KEY_EXISTS(w)) LEARNEDW.set(w, rank[0][0]);
+    }
+  }catch(_){}
+}
+const KEY_EXISTS = w => CATS.some(c=>c.keys.some(k=>k===w));
+function learnedCategory(seg){
+  const key = phraseKey(seg);
+  if(!key) return null;
+  if(LEARNED.has(key)) return LEARNED.get(key);
+  for(const w of key.split(' ')) if(LEARNEDW.has(w)) return LEARNEDW.get(w);
+  return null;
+}
+async function rememberCorrection(seg, wasCode, code){
+  const key = phraseKey(seg);
+  if(!key || !code || !me) return;
+  try{
+    await sb.from('parse_corrections').insert({
+      site_id: siteIdOf(activeSite) || null, phrase: key,
+      was_code: wasCode || null, category_code: code, corrected_by: me.id
+    });
+    LEARNED.set(key, code);
+  }catch(_){}
+}
+
 function detectCategory(raw){
   const hits = keywordHits(raw);
   if(!hits.length) return null;
@@ -823,7 +889,7 @@ function splitSegments(raw){
 function parseSegment(seg){
   const norm = wordsToNumbers(seg);
   const nums = (norm.match(/\d+(?:\.\d+)?/g)||[]).map(Number);
-  const cat = detectCategory(seg) || detectCategory(norm);
+  const cat = detectCategory(seg) || detectCategory(norm) || learnedCategory(seg);
   let amount=null;
   const rm  = norm.match(/(\d+(?:\.\d+)?)\s*(rupay|rupaye|rupees|rupee|rs|pkr|روپے)/);
   const rm2 = norm.match(/(?:rs\.?|rupay|rupees|pkr|روپے)\s*(\d+(?:\.\d+)?)/);
@@ -842,7 +908,7 @@ function parseSegment(seg){
   const rate = (qty && amount && qty>0) ? Math.round(amount/qty) : null;
   let conf=0.40;
   if(cat) conf+=0.30; if(amount) conf+=0.22; if(rm||rm2) conf+=0.06;
-  return {category:cat||"misc", needCat:!cat, item:"", qty, rate, amount, conf:Math.min(conf,0.98), seg};
+  return {category:cat||"misc", parsedCat:cat||"misc", needCat:!cat, item:"", qty, rate, amount, conf:Math.min(conf,0.98), seg};
 }
 function parseAll(rawIn){
   const raw = joinDigitCommas(rawIn);
@@ -1054,6 +1120,8 @@ function renderTeam(){
 
   $('ownerNoteT').textContent = t.ownerIs;
   $('ownerNoteS').textContent = t.ownerDoes;
+  const ln = LEARNED.size;
+  $('learnLine').textContent = ln ? t.learned(ln) : '';
   $('teamTitle').textContent = t.team;
   $('teamTip').textContent   = t.teamTip;
   const live = sites.filter(s=>!archived.includes(s.name));
@@ -1282,7 +1350,11 @@ function renderRows(){
     el.oninput = el.onchange = ()=>{
       const i=+el.dataset.i, f=el.dataset.f;
       drafts[i][f] = (f==='category'||f==='item'||f==='vendor') ? el.value : (el.value===''?null:+el.value);
-      if(f==='category'){ drafts[i].needCat = false; el.closest('.rowc').classList.remove('rowc-cat'); }
+      if(f==='category'){
+        const d = drafts[i];
+        if(d.seg && el.value !== d.parsedCat) rememberCorrection(d.seg, d.parsedCat, el.value);
+        d.needCat = false; el.closest('.rowc').classList.remove('rowc-cat');
+      }
       if(f==='qty'||f==='rate'){
         const q=drafts[i].qty, rt=drafts[i].rate;
         if(q>0&&rt>0){
@@ -1487,6 +1559,8 @@ $('eSave').onclick = async ()=>{
   const { error } = await sb.from('expenses').update(patch).eq('id', editId);
   $('eSave').textContent = T[lang].saveChange;
   if(error){ showToast(error.message); return; }
+  if(patch.category_code !== e.category && e.raw)
+    rememberCorrection(e.raw, e.category, patch.category_code);
   closeEdit(); await loadAll(); renderAll();
   showToast(T[lang].changeSaved);
 };
@@ -1834,6 +1908,7 @@ async function loadAll(){
   ]);
   team = ps || []; assigns = us || [];
   if(!Object.keys(UNITS).length) loadUnits();
+  loadLearned();
   profiles = Object.fromEntries((ps||[]).map(p=>[p.id, p.full_name||'']));
   const mine = (ps||[]).find(p=>p.id===me.id);
   if(mine){ myRole = mine.role || 'foreman'; if(mine.full_name) userName = mine.full_name; }
