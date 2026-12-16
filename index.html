@@ -178,6 +178,12 @@ h2{font-family:var(--cond);font-size:17px;font-weight:700;margin:0 0 12px;letter
 .xbtn.safe{border-color:var(--rule);color:var(--muted)}
 .xbtn.armed{background:var(--signal);border-color:var(--signal);color:#fff}
 .xbtn.go{background:var(--slate);border-color:var(--slate);color:#fff}
+.ownernote{display:flex;gap:12px;align-items:flex-start;background:var(--panel);
+  border:1.5px solid var(--rule);border-left:5px solid var(--hivis);padding:16px;color:var(--ink)}
+.ownernote svg{color:var(--hivis-dk);flex:none;margin-top:1px}
+.ownernote b{display:block;font-family:var(--cond);font-size:19px;letter-spacing:.3px;text-transform:uppercase;margin-bottom:3px}
+.ownernote span{display:block;font-size:13px;color:var(--muted);line-height:1.45}
+.person.off{opacity:.55}
 .person{border:1.5px solid var(--rule);padding:12px;margin-bottom:10px;background:var(--panel)}
 .person .ph{display:flex;align-items:center;gap:10px}
 .person .pn{flex:1;min-width:0}
@@ -336,7 +342,11 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:22px 16px 0;l
   </div>
 
   <div class="wrap" style="padding:0 16px">
-    <div class="capture">
+    <div class="ownernote hidden" id="ownerNote">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2 4 6v6c0 5 3.4 9.4 8 10 4.6-.6 8-5 8-10V6l-8-4zm0 6a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm0 5.5c1.7 0 5 .9 5 2.6V17H7v-.9c0-1.7 3.3-2.6 5-2.6z"/></svg>
+      <div><b id="ownerNoteT">You are the owner</b><span id="ownerNoteS">Foremen record the day here. You review the ledger, correct anything wrong and take the PDF.</span></div>
+    </div>
+    <div class="capture" id="captureCard">
       <button id="mic">
         <svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12h-2z"/></svg>
         <span id="micLabel">Hold to speak</span>
@@ -556,6 +566,10 @@ const T = {
     roleForeman:"Foreman", roleOwner:"Owner", ownerAll:"Owners see every site.",
     noTeam:"Nobody has signed up yet.", roleSaved:"Role updated",
     assigned:"Site assigned", unassigned:"Site removed", savedOffline:"No signal — saved on the phone, will sync", needThisAmt:"Amount not heard — type it",
+    noAccess:"no access", removeUser:"Remove access", restoreUser:"Give access back",
+    removeUserAsk:"Remove this foreman's access? His past entries stay in the ledger.",
+    userRemoved:"Access removed", userRestored:"Access restored",
+    ownerIs:"You are the owner", ownerDoes:"Foremen record the day here. You review the ledger, correct anything wrong and take the PDF.",
     vendor:"Shop / vendor", vendorPh:"optional", bill:"Bill", billFail:"Entry saved — bill photo did not upload",
     queueSent:n=>n+" offline "+(n===1?"entry":"entries")+" synced", queueDead:n=>n+" offline "+(n===1?"entry":"entries")+" could not sync — tell the owner",
     skipBlanks:n=>n+(n>1?" rows have":" row has")+" no amount and will be skipped. Save the rest?",
@@ -606,6 +620,10 @@ const T = {
     roleForeman:"فورمین", roleOwner:"مالک", ownerAll:"مالک کو تمام سائٹس نظر آتی ہیں۔",
     noTeam:"ابھی کوئی رجسٹر نہیں ہوا۔", roleSaved:"رول اپ ڈیٹ ہو گیا",
     assigned:"سائٹ تفویض", unassigned:"سائٹ ہٹا دی", savedOffline:"سگنل نہیں — فون پر محفوظ، بعد میں سنک ہوگا", needThisAmt:"رقم سنائی نہیں دی — خود لکھیں",
+    noAccess:"رسائی بند", removeUser:"رسائی ہٹائیں", restoreUser:"رسائی بحال کریں",
+    removeUserAsk:"اس فورمین کی رسائی ہٹا دیں؟ پرانے اندراج محفوظ رہیں گے۔",
+    userRemoved:"رسائی ہٹا دی", userRestored:"رسائی بحال",
+    ownerIs:"آپ مالک ہیں", ownerDoes:"فورمین یہاں اندراج کرتے ہیں۔ آپ لیجر دیکھیں، غلطی درست کریں اور پی ڈی ایف لیں۔",
     vendor:"دکان / سپلائر", vendorPh:"اختیاری", bill:"بل", billFail:"اندراج محفوظ — بل کی تصویر اپلوڈ نہیں ہوئی",
     queueSent:n=>n+" محفوظ اندراج سنک ہو گئے", queueDead:n=>n+" اندراج سنک نہیں ہو سکے — مالک کو بتائیں",
     skipBlanks:n=>n+" سطروں میں رقم نہیں، وہ چھوڑ دی جائیں گی۔ باقی محفوظ کریں؟",
@@ -1030,6 +1048,8 @@ function renderTeam(){
   $('editToggle').classList.toggle('hidden', !owner);
   if(!owner) return;
 
+  $('ownerNoteT').textContent = t.ownerIs;
+  $('ownerNoteS').textContent = t.ownerDoes;
   $('teamTitle').textContent = t.team;
   $('teamTip').textContent   = t.teamTip;
   const live = sites.filter(s=>!archived.includes(s.name));
@@ -1040,13 +1060,16 @@ function renderTeam(){
       '<label class="sitetick"><input type="checkbox" data-u="'+p.id+'" data-s="'+s.id+'"'+
       (isAssigned(p.id, s.id) ? ' checked' : '') + '><span>'+esc(s.name)+'</span></label>'
     ).join('');
-    return '<div class="person"><div class="ph"><span class="pn"><b>'+esc(p.full_name || '—')+'</b>'+
-      '<span>'+esc(p.email || '')+'</span></span>'+
+    const off = (p.active === false);
+    return '<div class="person'+(off?' off':'')+'"><div class="ph"><span class="pn"><b>'+esc(p.full_name || '—')+'</b>'+
+      '<span>'+esc(p.email || '')+(off?' · '+t.noAccess:'')+'</span></span>'+
       '<select data-role="'+p.id+'"'+(self?' disabled':'')+'>'+
         '<option value="foreman"'+(p.role==='foreman'?' selected':'')+'>'+t.roleForeman+'</option>'+
         '<option value="owner"'+(p.role==='owner'?' selected':'')+'>'+t.roleOwner+'</option>'+
       '</select></div>'+
       (p.role === 'owner' ? '<p class="sub" style="margin-top:8px">'+t.ownerAll+'</p>' : ticks)+
+      (self ? '' : '<button class="btn btn-q btn-sm" style="margin-top:10px" data-access="'+p.id+'" data-on="'+(off?'0':'1')+'">'+
+        (off ? t.restoreUser : t.removeUser)+'</button>')+
       '</div>';
   }).join('') || '<div class="empty">'+t.noTeam+'</div>';
 
@@ -1056,6 +1079,19 @@ function renderTeam(){
       if(error){ showToast(error.message); return; }
       await loadAll(); renderSites();
       showToast(T[lang].roleSaved);
+    };
+  });
+  $('teamList').querySelectorAll('[data-access]').forEach(btn=>{
+    btn.onclick = async ()=>{
+      const uid = btn.dataset.access, turningOff = btn.dataset.on === '1';
+      if(turningOff && !confirm(T[lang].removeUserAsk)) return;
+      btn.disabled = true;
+      const { error } = await sb.from('profiles').update({ active: !turningOff }).eq('id', uid);
+      if(!error && turningOff) await sb.from('user_sites').delete().eq('user_id', uid);
+      btn.disabled = false;
+      if(error){ showToast(error.message); return; }
+      await loadAll();
+      showToast(turningOff ? T[lang].userRemoved : T[lang].userRestored);
     };
   });
   $('teamList').querySelectorAll('input[type=checkbox][data-u]').forEach(cb=>{
@@ -1565,6 +1601,74 @@ function renderLog(){
   renderReport();
 }
 
+/* ---- the two charts on the Numbers tab ---- */
+function donutSVG(parts, size){
+  const total = parts.reduce((a,p)=>a+p.v,0);
+  if(!total) return '';
+  const R = size/2, r = R*0.66, C = 2*Math.PI*r;
+  let at = 0;
+  const ring = parts.map(p=>{
+    const len = (p.v/total)*C, seg =
+      '<circle cx="'+R+'" cy="'+R+'" r="'+r+'" fill="none" stroke="'+p.c+'" stroke-width="'+(R-r)+'"'+
+      ' stroke-dasharray="'+len.toFixed(2)+' '+(C-len).toFixed(2)+'" stroke-dashoffset="'+(-at).toFixed(2)+'"'+
+      ' transform="rotate(-90 '+R+' '+R+')"></circle>';
+    at += len; return seg;
+  }).join('');
+  return '<svg viewBox="0 0 '+size+' '+size+'" width="'+size+'" height="'+size+'" role="img">'+
+    '<circle cx="'+R+'" cy="'+R+'" r="'+r+'" fill="none" stroke="var(--rule)" stroke-width="'+(R-r)+'"></circle>'+
+    ring +
+    '<text x="'+R+'" y="'+(R-2)+'" text-anchor="middle" font-family="var(--cond)" font-size="'+(size*0.2)+'"'+
+      ' font-weight="700" fill="var(--ink)">'+fmt(total)+'</text>'+
+    '<text x="'+R+'" y="'+(R+size*0.13)+'" text-anchor="middle" font-size="'+(size*0.085)+'"'+
+      ' fill="var(--muted)" letter-spacing="1">PKR</text></svg>';
+}
+function curveSVG(pts, budget){
+  if(pts.length < 2) return '';
+  const W = 320, H = 150, L = 8, R = 8, T = 14, B = 26;
+  const peak = Math.max(...pts.map(p=>p.y));
+  const showBudget = budget && budget <= peak*1.6;
+  const top = Math.max(peak, showBudget ? budget : 0) * 1.08 || 1;
+  const x = i => L + (i/(pts.length-1)) * (W-L-R);
+  const y = v => T + (1 - v/top) * (H-T-B);
+  const line = pts.map((p,i)=> (i?'L':'M') + x(i).toFixed(1) + ' ' + y(p.y).toFixed(1)).join(' ');
+  const area = line + ' L' + x(pts.length-1).toFixed(1) + ' ' + y(0) + ' L' + x(0) + ' ' + y(0) + ' Z';
+  const last = pts[pts.length-1];
+  return '<svg viewBox="0 0 '+W+' '+H+'" width="100%" height="'+H+'" preserveAspectRatio="none" role="img">'+
+    '<defs><linearGradient id="cv" x1="0" y1="0" x2="0" y2="1">'+
+      '<stop offset="0%" stop-color="var(--hivis)" stop-opacity=".45"/>'+
+      '<stop offset="100%" stop-color="var(--hivis)" stop-opacity="0"/></linearGradient></defs>'+
+    '<line x1="'+L+'" y1="'+y(0)+'" x2="'+(W-R)+'" y2="'+y(0)+'" stroke="var(--rule)" stroke-width="1"/>'+
+    (showBudget ? '<line x1="'+L+'" y1="'+y(budget).toFixed(1)+'" x2="'+(W-R)+'" y2="'+y(budget).toFixed(1)+
+      '" stroke="var(--signal)" stroke-width="1" stroke-dasharray="4 4"/>' : '')+
+    '<path d="'+area+'" fill="url(#cv)"/>'+
+    '<path d="'+line+'" fill="none" stroke="var(--slate)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'+
+    '<circle cx="'+x(pts.length-1).toFixed(1)+'" cy="'+y(last.y).toFixed(1)+'" r="3.5" fill="var(--hivis)" stroke="var(--slate)" stroke-width="1.5"/>'+
+    '<text x="'+L+'" y="'+(H-8)+'" font-size="9" fill="var(--muted)">'+esc(pts[0].x)+'</text>'+
+    '<text x="'+(W-R)+'" y="'+(H-8)+'" font-size="9" fill="var(--muted)" text-anchor="end">'+esc(last.x)+'</text>'+
+    '<text x="'+(W-R)+'" y="'+Math.max(10, y(last.y)-7).toFixed(1)+'" font-size="11" font-family="var(--cond)"'+
+      ' font-weight="700" fill="var(--ink)" text-anchor="end">'+fmt(last.y)+'</text></svg>';
+}
+
+/* the daily report card: the day's rows, and the buttons that act on them */
+function reportText(dstr){
+  const t = T[lang], rows = dayRows(dstr);
+  if(!rows.length) return '';
+  const tot = rows.reduce((a,e)=>a+e.amount,0);
+  return (activeSite||'') + ' · ' + niceDate(dstr) + '\n' +
+    rows.map(e=>'• '+catName(e.category)+(e.item?' ('+e.item+')':'')+' — '+fmt(e.amount)+
+      (e.by?'  ['+e.by+']':'')).join('\n') +
+    '\n' + t.total + ': ' + fmt(tot);
+}
+function renderReport(){
+  const t = T[lang], dstr = $('rptDate').value || todayISO(), rows = dayRows(dstr);
+  const tot = rows.reduce((a,e)=>a+e.amount,0);
+  $('rptBody').innerHTML = rows.length
+    ? '<div class="ledger" style="margin-top:12px">' + ledgerHTML(rows, t) + '</div>' +
+      '<div class="tline" style="padding:10px 0;border-top:1.5px solid var(--rule);margin-top:6px">' +
+        '<span>'+t.total+' · '+rows.length+'</span><b>'+fmt(tot)+'</b></div>'
+    : '<div class="empty" style="margin-top:12px">'+t.noDay+'</div>';
+}
+
 function renderAll(){
   const isLog = (view==='log' && activeSite), isForm = (view==='form');
   $('siteScreen').classList.toggle('hidden', isLog||isForm);
@@ -1572,6 +1676,9 @@ function renderAll(){
   $('siteStrip').classList.toggle('hidden', !isLog);
   $('tabBar').classList.toggle('hidden', !isLog);
   $('tabRecord').classList.toggle('hidden', !(isLog && tab==='record'));
+  const owner = (myRole === 'owner');
+  $('captureCard').classList.toggle('hidden', owner || !(isLog && tab==='record'));
+  $('ownerNote').classList.toggle('hidden', !(owner && isLog && tab==='record'));
   $('tabNumbers').classList.toggle('hidden', !(isLog && tab==='numbers'));
   document.querySelectorAll('.tabs button').forEach(b=> b.classList.toggle('on', b.dataset.tab===tab));
   document.body.style.paddingBottom = isLog ? '86px' : '24px';
@@ -1590,6 +1697,28 @@ $('csvBtn').onclick = ()=>{
   }).join('\n');
   const csv=head+body;
   if(navigator.clipboard?.writeText) navigator.clipboard.writeText(csv).then(()=>showToast(T[lang].copied)).catch(()=>{});
+};
+$('rptDate').onchange = ()=> renderReport();
+$('rptRefresh').onclick = async ()=>{ await loadAll(); renderAll(); showToast(T[lang].refreshed); };
+$('rptPrint').onclick = ()=> savePDF($('rptDate').value || todayISO());
+$('rptCopy').onclick = ()=>{
+  const txt = reportText($('rptDate').value || todayISO());
+  if(!txt){ showToast(T[lang].noDay); return; }
+  if(navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).then(()=>showToast(T[lang].copied)).catch(()=>{});
+};
+$('rptShare').onclick = async ()=>{
+  const dstr = $('rptDate').value || todayISO(), txt = reportText(dstr);
+  if(!txt){ showToast(T[lang].noDay); return; }
+  const doc = buildPDF(dstr);
+  const name = (activeSite||'site').replace(/[^\w\u0600-\u06FF -]/g,'').trim().replace(/\s+/g,'-')+'-'+dstr+'.pdf';
+  try{
+    if(doc && navigator.canShare){
+      const file = new File([doc.output('blob')], name, {type:'application/pdf'});
+      if(navigator.canShare({files:[file]})){ await navigator.share({files:[file], text:txt}); return; }
+    }
+    if(navigator.share){ await navigator.share({text:txt}); return; }
+    window.open('https://wa.me/?text='+encodeURIComponent(txt), '_blank');
+  }catch(_){ /* the sheet was dismissed */ }
 };
 $('refreshBtn').onclick = async ()=>{ $('refreshBtn').textContent='…'; await loadAll(); renderAll(); $('refreshBtn').textContent='↻'; showToast(T[lang].refreshed); };
 
@@ -1693,7 +1822,7 @@ async function entryHistory(id){
 }
 async function loadAll(){
   const [{data:ps}, {data:ss}, {data:us}] = await Promise.all([
-    sb.from('profiles').select('id,full_name,email,role'),
+    sb.from('profiles').select('id,full_name,email,role,active'),
     sb.from('sites').select('*').order('name'),
     sb.from('user_sites').select('user_id,site_id')
   ]);
@@ -1797,7 +1926,11 @@ $('auGo').onclick = async ()=>{
   }
   $('auGo').textContent = signUpMode ? T[lang].createAcc : T[lang].signIn;
   if(error){ $('auMsg').textContent = error.message; return; }
-  if(!data.session){ $('auMsg').textContent = T[lang].checkMail; return; }
+  if(!data.session && signUpMode){            /* no confirmation step: sign straight in */
+    const r = await sb.auth.signInWithPassword({ email, password: pass });
+    data = r.data; error = r.error;
+  }
+  if(error || !data.session){ $('auMsg').textContent = (error && error.message) || T[lang].checkMail; return; }
   me = data.user; $('auPass').value = ''; signUpMode = false;
   await afterLogin();
 };
