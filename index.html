@@ -125,6 +125,10 @@ h2{font-family:var(--cond);font-size:17px;font-weight:700;margin:0 0 12px;letter
 .rowc-need{border-color:var(--signal);background:#FFF4F5}
 .rowc-need .needamt{display:block;color:var(--signal);font-size:12.5px;font-weight:700;margin-top:8px}
 .needamt{display:none}
+.rowc-cat{border-color:var(--hivis-dk);background:#FFFBEC}
+.rowc-cat .needcat{display:block;color:#8A6A00;font-size:12.5px;font-weight:700;margin-top:8px}
+.rowc-cat select{border-color:var(--hivis-dk);font-weight:700}
+.needcat{display:none}
 .rowc{border:1.5px solid var(--rule);padding:12px;margin-bottom:10px;background:var(--concrete)}
 .rowhd{display:flex;gap:8px;align-items:center;margin-bottom:10px}
 .idx{width:26px;height:26px;flex:none;color:var(--slate);font-family:var(--cond);font-size:15px;
@@ -508,37 +512,37 @@ const GROUPS = {
   oth :{en:"Logistics & other",ur:"لاجسٹکس و دیگر",   c:"#64748b"}
 };
 const CATS = [
- {k:"khudai",      g:"site",en:"Digging / Excavation",           ur:"کھدائی",            keys:["khudai","khodai","khudae","khudaai","digging","dig","excavation","jcb","excavator","کھدائی"]},
- {k:"filling",     g:"site",en:"Filling / Kassu / Base",         ur:"بھرائی / کسو",      keys:["bharti","bharai","bhrai","filling","base filling","kassu","kasu","murram","mitti","بھرائی","مٹی"]},
- {k:"termite",     g:"site",en:"Termite proofing",               ur:"دیمک اسپرے",        keys:["termite","anti termite","deemak","dimak","biflex","دیمک"]},
- {k:"waterproof",  g:"site",en:"Waterproofing / Roof treatment", ur:"واٹر پروفنگ",       keys:["waterproofing","water proofing","roof treatment","insulation","bitumen","coba","seepage","واٹر پروفنگ"]},
- {k:"dhalai",      g:"site",en:"Slab / Dhalai (RCC, PCC)",       ur:"چھت / ڈھلائی",      keys:["dhalai","dalai","chhat","chat dalna","rcc","pcc","slab","lintel","beam","column","foundation","چھت","ڈھلائی"]},
- {k:"cement",      g:"mat", en:"Cement",                         ur:"سیمنٹ",             keys:["cement","siment","semant","bori cement","bori","bag cement","سیمنٹ","بوری"]},
- {k:"steel",       g:"mat", en:"Steel / Sariya",                 ur:"سریا / اسٹیل",      keys:["sariya","saria","sarya","sariyan","saryia","steel","rebar","loha","grade 60","سریا","لوہا"]},
- {k:"bricks",      g:"mat", en:"Bricks / Blocks",                ur:"اینٹ / بلاک",       keys:["bricks","brick","eint","aint","int","block","blocks","cement block","tuff tile","اینٹ","بلاک"]},
- {k:"reti",        g:"mat", en:"Sand / Reti",                    ur:"ریتی",              keys:["reti","rait","sand","chenab sand","dumper reti","dumper","ریتی","ریت"]},
- {k:"bajri",       g:"mat", en:"Crush / Bajri",                  ur:"بجری / کرش",        keys:["bajri","bajree","crush","kirsh","margalla","gravel","بجری","کرش"]},
- {k:"rori",        g:"mat", en:"Rori / Brick ballast",           ur:"روڑی",              keys:["rori","rodi","roree","ballast","brick ballast","khraj","روڑی"]},
- {k:"wood_ply",    g:"mat", en:"Wood / Ply / Batten",            ur:"لکڑی / پلائی",      keys:["ply","plywood","lakri","lakdi","timber","batten","shuttering ply","پلائی","لکڑی"]},
- {k:"labor",       g:"lab", en:"Labour / Mazdoor",               ur:"مزدور",             keys:["labor","labour","labr","mazdoor","mazdor","mazdur","majdoor","mazdoori","مزدور","لیبر"]},
- {k:"mistri",      g:"lab", en:"Mistri / Mason",                 ur:"مستری",             keys:["mistri","mistry","mason","rajgeer","ustad","مستری"]},
- {k:"chinai",      g:"lab", en:"Block work / Chinai",            ur:"چنائی",             keys:["chinai","chenai","chunai","chinayi","block work","blockwork","brick work","brickwork","masonry","چنائی"]},
- {k:"shuttering",  g:"lab", en:"Shuttering",                     ur:"شٹرنگ",             keys:["shuttering","shuttring","shetrink","shatring","formwork","form work","girder","شٹرنگ"]},
- {k:"steel_fixer", g:"lab", en:"Steel fixer / Bandhai",          ur:"سریا بندھائی",      keys:["steel fixer","fixer","bandhai","bandhayi","binding","jaali bandhai","بندھائی"]},
- {k:"plaster",     g:"lab", en:"Plaster",                        ur:"پلستر",             keys:["plaster","plastar","palastar","rough plaster","finishing coat","پلستر"]},
- {k:"electrician", g:"svc", en:"Electrician / Wiring",           ur:"الیکٹریشن / وائرنگ",keys:["electrician","electric","electrical","bijli","wiring","wire","conduit","switch","socket","breaker","db box","الیکٹریشن","بجلی","وائرنگ"]},
- {k:"plumber",     g:"svc", en:"Plumber / Sanitary",             ur:"پلمبر / سینیٹری",   keys:["plumber","plumbing","sanitary","upvc","ppr","pipe","sewerage","drainage","nali","gutter","پلمبر","سینیٹری"]},
- {k:"carpenter",   g:"svc", en:"Carpenter / Doors",              ur:"ترکھان / دروازے",   keys:["carpenter","tarkhan","tarkhaan","chokhat","chaukhat","darwaza","door","almari","cabinet","ترکھان","دروازہ"]},
- {k:"tiles",       g:"svc", en:"Tiles / Marble / Flooring",      ur:"ٹائل / ماربل",      keys:["tile","tiles","marble","granite","chips","mosaic","flooring","farsh","ٹائل","ماربل"]},
- {k:"paint",       g:"svc", en:"Paint / Polish",                 ur:"پینٹ / پالش",       keys:["paint","painter","rangai","distemper","emulsion","putty","polish","پینٹ","رنگائی"]},
- {k:"grill",       g:"svc", en:"Grill / Gate / Welding",         ur:"گرل / گیٹ",         keys:["grill","grills","welder","welding","gate","railing","shutter","گرل","گیٹ"]},
- {k:"glass_alu",   g:"svc", en:"Glass / Aluminium windows",      ur:"شیشہ / ایلومینیم",  keys:["glass","sheesha","aluminium","aluminum","window","khirki","شیشہ","کھڑکی"]},
- {k:"tank",        g:"svc", en:"Water tank / Septic / Boring",   ur:"ٹینکی / بورنگ",     keys:["tanki","water tank","overhead tank","septic","boring","underground tank","motor","ٹینکی","بورنگ"]},
- {k:"utility",     g:"oth", en:"Connections / Fees / Approvals", ur:"کنکشن / فیس",       keys:["k electric","meter connection","sui gas","gas connection","water board","naqsha","naksha","map fee","challan","approval","fee","police","نقشہ","فیس"]},
- {k:"machinery",   g:"oth", en:"Machinery / Tool rent",          ur:"مشینری / کرایہ",    keys:["mixer","vibrator","lifter","crane","machine","tractor","trackter","tool rent","auzar","مشینری"]},
- {k:"transport",   g:"oth", en:"Transport / Freight",            ur:"ٹرانسپورٹ / کرایہ", keys:["transport","truck","suzuki","trolley","troli","trali","loading","unloading","bhara","kiraya","fare","ٹرانسپورٹ"]},
- {k:"meal",        g:"oth", en:"Meal / Tea",                     ur:"کھانا / چائے",      keys:["meal","khana","khanna","food","chai","nashta","lunch","dinner","کھانا","چائے"]},
- {k:"equipment",   g:"oth", en:"Equipment / Saman",              ur:"سامان",             keys:["equipment","saman","samaan","jali","pilas","belcha","phawra","tasla","bucket","سامان","اوزار"]},
+ {k:"khudai",      g:"site",en:"Digging / Excavation",           ur:"کھدائی",            keys:["khudai","khodai","khudae","khudaai","digging","dig","excavation","jcb","excavator","کھدائی","khudayi","khudwai","khudwayi","khodayi","khudai ka kaam","neev","neev khudai"]},
+ {k:"filling",     g:"site",en:"Filling / Kassu / Base",         ur:"بھرائی / کسو",      keys:["bharti","bharai","bhrai","filling","base filling","kassu","kasu","murram","mitti","بھرائی","مٹی","bharayi","bharwai","bharwayi","mitti bharai","sand filling","kassu bharai"]},
+ {k:"termite",     g:"site",en:"Termite proofing",               ur:"دیمک اسپرے",        keys:["termite","anti termite","deemak","dimak","biflex","دیمک","deemak spray","dimak spray","termite proofing"]},
+ {k:"waterproof",  g:"site",en:"Waterproofing / Roof treatment", ur:"واٹر پروفنگ",       keys:["waterproofing","water proofing","roof treatment","insulation","bitumen","coba","seepage","واٹر پروفنگ","water proof","roof seal","chhat seal","tarkol"]},
+ {k:"dhalai",      g:"site",en:"Slab / Dhalai (RCC, PCC)",       ur:"چھت / ڈھلائی",      keys:["dhalai","dalai","chhat","chat dalna","rcc","pcc","slab","lintel","beam","column","foundation","چھت","ڈھلائی","dhalaai","dalaai","chhat dalai","chat dhalai","chhat ki dhalai","lenter","lainter","lintar","slab casting"]},
+ {k:"cement",      g:"mat", en:"Cement",                         ur:"سیمنٹ",             keys:["cement","siment","semant","bori cement","bori","bag cement","سیمنٹ","بوری","cemant","cimant","simant","cment","sement","bori semant","cement ki bori","boriyan","bori cement ka"]},
+ {k:"steel",       g:"mat", en:"Steel / Sariya",                 ur:"سریا / اسٹیل",      keys:["sariya","saria","sarya","sariyan","saryia","steel","rebar","loha","grade 60","سریا","لوہا","sariye","sariyay","sariyaa","sarie","sarraya","sarea","saryan","steel sariya","loha sariya","kg sariya"]},
+ {k:"bricks",      g:"mat", en:"Bricks / Blocks",                ur:"اینٹ / بلاک",       keys:["bricks","brick","eint","aint","int","block","blocks","cement block","tuff tile","اینٹ","بلاک","eent","eenth","inth","blockain","block ki","concrete block","bricks ki"]},
+ {k:"reti",        g:"mat", en:"Sand / Reti",                    ur:"ریتی",              keys:["reti","rait","sand","chenab sand","dumper reti","dumper","ریتی","ریت","ret","retti","retee","raita","chenab ret","lawrencepur"]},
+ {k:"bajri",       g:"mat", en:"Crush / Bajri",                  ur:"بجری / کرش",        keys:["bajri","bajree","crush","kirsh","margalla","gravel","بجری","کرش","bajari","bajry","crush bajri","margalla crush"]},
+ {k:"rori",        g:"mat", en:"Rori / Brick ballast",           ur:"روڑی",              keys:["rori","rodi","roree","ballast","brick ballast","khraj","روڑی","rorri","rora","rorha"]},
+ {k:"wood_ply",    g:"mat", en:"Wood / Ply / Batten",            ur:"لکڑی / پلائی",      keys:["ply","plywood","lakri","lakdi","timber","batten","shuttering ply","پلائی","لکڑی","lakkar","lakkri","plaai","palai","shuttering lakri","phatta","phattay"]},
+ {k:"labor",       g:"lab", en:"Labour / Mazdoor",               ur:"مزدور",             keys:["labor","labour","labr","mazdoor","mazdor","mazdur","majdoor","mazdoori","مزدور","لیبر","majdur","majdoori","majduri","mazdoor ka","mazdoron","majdoron","mzdoor","beldar","beldaar","helper","dihari","dehari","dihadi","labour ki","labor ki"]},
+ {k:"mistri",      g:"lab", en:"Mistri / Mason",                 ur:"مستری",             keys:["mistri","mistry","mason","rajgeer","ustad","مستری","mistree","mistriyon","mistry ka","raj mistri","raaj mistri","ustaad"]},
+ {k:"chinai",      g:"lab", en:"Block work / Chinai",            ur:"چنائی",             keys:["chinai","chenai","chunai","chinayi","block work","blockwork","brick work","brickwork","masonry","چنائی","chunayi","chinaayi","chinai ka","chunai ka","deewar","dewar chinai"]},
+ {k:"shuttering",  g:"lab", en:"Shuttering",                     ur:"شٹرنگ",             keys:["shuttering","shuttring","shetrink","shatring","formwork","form work","girder","شٹرنگ","shuttering ka","shuttring ka","centring","sentring"]},
+ {k:"steel_fixer", g:"lab", en:"Steel fixer / Bandhai",          ur:"سریا بندھائی",      keys:["steel fixer","fixer","bandhai","bandhayi","binding","jaali bandhai","بندھائی","bandhayi ka","sariya bandhai","jali bandhai","binding wala"]},
+ {k:"plaster",     g:"lab", en:"Plaster",                        ur:"پلستر",             keys:["plaster","plastar","palastar","rough plaster","finishing coat","پلستر","plastr","plasterr","palastar ka","plaster ka kaam","finishing plaster"]},
+ {k:"electrician", g:"svc", en:"Electrician / Wiring",           ur:"الیکٹریشن / وائرنگ",keys:["electrician","electric","electrical","bijli","wiring","wire","conduit","switch","socket","breaker","db box","الیکٹریشن","بجلی","وائرنگ","electrision","ilectrician","electrition","bijli wala","bijli ka kaam","wiring ka","tar","bijli ka saman"]},
+ {k:"plumber",     g:"svc", en:"Plumber / Sanitary",             ur:"پلمبر / سینیٹری",   keys:["plumber","plumbing","sanitary","upvc","ppr","pipe","sewerage","drainage","nali","gutter","پلمبر","سینیٹری","plumbr","plumber ka","nalsaz","nal","paip","sanitary ka saman","bath fitting"]},
+ {k:"carpenter",   g:"svc", en:"Carpenter / Doors",              ur:"ترکھان / دروازے",   keys:["carpenter","tarkhan","tarkhaan","chokhat","chaukhat","darwaza","door","almari","cabinet","ترکھان","دروازہ","tarkhaan ka","carpainter","karpenter","darwazay","darwaze","chokhatain"]},
+ {k:"tiles",       g:"svc", en:"Tiles / Marble / Flooring",      ur:"ٹائل / ماربل",      keys:["tile","tiles","marble","granite","chips","mosaic","flooring","farsh","ٹائل","ماربل","tyle","tilein","tile lagwai","marbal","marble lagwai","flooring ka"]},
+ {k:"paint",       g:"svc", en:"Paint / Polish",                 ur:"پینٹ / پالش",       keys:["paint","painter","rangai","distemper","emulsion","putty","polish","پینٹ","رنگائی","rangayi","rang","painting","paint ka","distemper ka","putti"]},
+ {k:"grill",       g:"svc", en:"Grill / Gate / Welding",         ur:"گرل / گیٹ",         keys:["grill","grills","welder","welding","gate","railing","shutter","گرل","گیٹ","grilll","weldar","welding ka","gate banwaya","railing ka"]},
+ {k:"glass_alu",   g:"svc", en:"Glass / Aluminium windows",      ur:"شیشہ / ایلومینیم",  keys:["glass","sheesha","aluminium","aluminum","window","khirki","شیشہ","کھڑکی","sheeshay","shishe","aluminum window","khirkiyan","khirkian"]},
+ {k:"tank",        g:"svc", en:"Water tank / Septic / Boring",   ur:"ٹینکی / بورنگ",     keys:["tanki","water tank","overhead tank","septic","boring","underground tank","motor","ٹینکی","بورنگ","tanky","tanki banwai","boring ka","pani ki tanki","submersible"]},
+ {k:"utility",     g:"oth", en:"Connections / Fees / Approvals", ur:"کنکشن / فیس",       keys:["k electric","meter connection","sui gas","gas connection","water board","naqsha","naksha","map fee","challan","approval","fee","police","نقشہ","فیس","bill","bijli ka bill","gas bill","naqsha fee","approval fee","challan jama"]},
+ {k:"machinery",   g:"oth", en:"Machinery / Tool rent",          ur:"مشینری / کرایہ",    keys:["mixer","vibrator","lifter","crane","machine","tractor","trackter","tool rent","auzar","مشینری","mixar","mikser","machine kiraya","vibrater","lifter kiraya","tractor kiraya"]},
+ {k:"transport",   g:"oth", en:"Transport / Freight",            ur:"ٹرانسپورٹ / کرایہ", keys:["transport","truck","suzuki","trolley","troli","trali","loading","unloading","bhara","kiraya","fare","ٹرانسپورٹ","kiraye","bhada","bhaada","mazda","shehzore","shahzore","dala","gaari ka kiraya","truck ka kiraya","dhulai"]},
+ {k:"meal",        g:"oth", en:"Meal / Tea",                     ur:"کھانا / چائے",      keys:["meal","khana","khanna","food","chai","nashta","lunch","dinner","کھانا","چائے","khaana","khane","khane ka","chaye","chai pani","chaai","nashte","roti","biryani","mazdooron ka khana"]},
+ {k:"equipment",   g:"oth", en:"Equipment / Saman",              ur:"سامان",             keys:["equipment","saman","samaan","jali","pilas","belcha","phawra","tasla","bucket","سامان","اوزار","kassi","kudal","rassi","auzaar","saman khareeda"]},
  {k:"misc",        g:"oth", en:"Other / Miscellaneous",          ur:"متفرق",             keys:["misc","other","chowkidar","guard","petty","متفرق"]}
 ];
 const CATMAP = Object.fromEntries(CATS.map(c=>[c.k,c]));
@@ -565,7 +569,7 @@ const T = {
     team:"Team", teamTip:"A foreman makes his own account on the sign-in screen, then you tick the sites he may log to. Forgot a password? Reset it in Supabase → Authentication → the user.",
     roleForeman:"Foreman", roleOwner:"Owner", ownerAll:"Owners see every site.",
     noTeam:"Nobody has signed up yet.", roleSaved:"Role updated",
-    assigned:"Site assigned", unassigned:"Site removed", savedOffline:"No signal — saved on the phone, will sync", needThisAmt:"Amount not heard — type it",
+    assigned:"Site assigned", unassigned:"Site removed", savedOffline:"No signal — saved on the phone, will sync", needThisAmt:"Amount not heard — type it", needThisCat:"Head not recognised — pick it",
     noAccess:"no access", removeUser:"Remove access", restoreUser:"Give access back",
     removeUserAsk:"Remove this foreman's access? His past entries stay in the ledger.",
     userRemoved:"Access removed", userRestored:"Access restored",
@@ -619,7 +623,7 @@ const T = {
     team:"ٹیم", teamTip:"فورمین خود اکاؤنٹ بناتا ہے، پھر آپ اس کی سائٹس منتخب کرتے ہیں۔ پاس ورڈ بھول جائیں تو Supabase سے ری سیٹ کریں۔",
     roleForeman:"فورمین", roleOwner:"مالک", ownerAll:"مالک کو تمام سائٹس نظر آتی ہیں۔",
     noTeam:"ابھی کوئی رجسٹر نہیں ہوا۔", roleSaved:"رول اپ ڈیٹ ہو گیا",
-    assigned:"سائٹ تفویض", unassigned:"سائٹ ہٹا دی", savedOffline:"سگنل نہیں — فون پر محفوظ، بعد میں سنک ہوگا", needThisAmt:"رقم سنائی نہیں دی — خود لکھیں",
+    assigned:"سائٹ تفویض", unassigned:"سائٹ ہٹا دی", savedOffline:"سگنل نہیں — فون پر محفوظ، بعد میں سنک ہوگا", needThisAmt:"رقم سنائی نہیں دی — خود لکھیں", needThisCat:"مد سمجھ نہیں آئی — خود چنیں",
     noAccess:"رسائی بند", removeUser:"رسائی ہٹائیں", restoreUser:"رسائی بحال کریں",
     removeUserAsk:"اس فورمین کی رسائی ہٹا دیں؟ پرانے اندراج محفوظ رہیں گے۔",
     userRemoved:"رسائی ہٹا دی", userRestored:"رسائی بحال",
@@ -838,7 +842,7 @@ function parseSegment(seg){
   const rate = (qty && amount && qty>0) ? Math.round(amount/qty) : null;
   let conf=0.40;
   if(cat) conf+=0.30; if(amount) conf+=0.22; if(rm||rm2) conf+=0.06;
-  return {category:cat||"misc", item:"", qty, rate, amount, conf:Math.min(conf,0.98), seg};
+  return {category:cat||"misc", needCat:!cat, item:"", qty, rate, amount, conf:Math.min(conf,0.98), seg};
 }
 function parseAll(rawIn){
   const raw = joinDigitCommas(rawIn);
@@ -1258,7 +1262,7 @@ function openReview(p){
 function renderRows(){
   const t=T[lang];
   $('reviewRows').innerHTML = drafts.map((r,i)=>
-    '<div class="rowc'+(r.amount?'':' rowc-need')+'"><div class="rowhd">'+
+    '<div class="rowc'+(r.amount?'':' rowc-need')+(r.needCat?' rowc-cat':'')+'"><div class="rowhd">'+
       '<span class="idx">'+(i+1)+'</span>'+
       '<span class="swatch" style="background:'+catColor(r.category)+'"></span>'+
       '<select data-f="category" data-i="'+i+'">'+catOptions(r.category)+'</select>'+
@@ -1268,6 +1272,7 @@ function renderRows(){
       '<div><label class="lbl">'+t.rate+'</label><input type="number" inputmode="numeric" data-f="rate" data-i="'+i+'" value="'+(r.rate??'')+'"></div>'+
       '<div><label class="lbl">'+t.amt+'</label><input type="number" inputmode="numeric" data-f="amount" data-i="'+i+'" value="'+(r.amount??'')+'" style="font-weight:700"></div>'+
     '</div><span class="needamt">'+t.needThisAmt+'</span>'+
+     '<span class="needcat">'+t.needThisCat+'</span>'+
      '<div class="g2" style="margin-top:10px">'+
       '<div><label class="lbl">'+t.item+'</label><input data-f="item" data-i="'+i+'" value="'+esc(r.item||'')+'" placeholder="'+esc(r.seg||'')+'"></div>'+
       '<div><label class="lbl">'+t.vendor+'</label><input data-f="vendor" data-i="'+i+'" value="'+esc(r.vendor||'')+'" placeholder="'+esc(t.vendorPh)+'"></div>'+
@@ -1277,6 +1282,7 @@ function renderRows(){
     el.oninput = el.onchange = ()=>{
       const i=+el.dataset.i, f=el.dataset.f;
       drafts[i][f] = (f==='category'||f==='item'||f==='vendor') ? el.value : (el.value===''?null:+el.value);
+      if(f==='category'){ drafts[i].needCat = false; el.closest('.rowc').classList.remove('rowc-cat'); }
       if(f==='qty'||f==='rate'){
         const q=drafts[i].qty, rt=drafts[i].rate;
         if(q>0&&rt>0){
