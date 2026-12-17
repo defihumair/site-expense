@@ -1197,6 +1197,7 @@ function renderBench(){
 /* =============== speech =============== */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec=null, recording=false, finalText="", restartTimer=null;
+let finalAlts=[];                     /* Chrome's competing guesses, per phrase */
 
 function initSpeech(){
   if(!SR){
@@ -1213,7 +1214,11 @@ function initSpeech(){
     let interim = "";
     for(let i = e.resultIndex; i < e.results.length; i++){
       const r = e.results[i];
-      if(r.isFinal) finalText += (finalText ? " " : "") + bestAlternative(r);
+      if(r.isFinal){
+        finalText += (finalText ? " " : "") + bestAlternative(r);
+        const list=[]; for(let k=0;k<r.length && k<4;k++){ const t=r[k].transcript.trim(); if(t) list.push(t); }
+        finalAlts.push(list);
+      }
       else interim += r[0].transcript;
     }
     showLive(interim);
@@ -1234,6 +1239,15 @@ function initSpeech(){
 
 /* the first guess often drops the amount ("chhe hazaar" -> "che hazara");
    take the alternative that yields the most usable amounts */
+/* whole alternative sentences, for when the top guess mishears a word */
+function altSentences(){
+  const out=[];
+  for(let k=1;k<4;k++){
+    const line = finalAlts.map(a=>a[k] || a[0] || '').join(' ').trim();
+    if(line && !out.includes(line)) out.push(line);
+  }
+  return out.slice(0,3);
+}
 function bestAlternative(result){
   let best = result[0].transcript.trim(), bestScore = -1;
   for(let i=0;i<result.length;i++){
@@ -1270,9 +1284,9 @@ function stopRec(){
   clearTimeout(restartTimer);
   paintMic();
   try{ rec && rec.stop(); }catch(_){}
-  const txt = finalText.trim();
-  finalText = "";
-  if(txt) setTimeout(()=> reviewFrom(txt), 120);
+  const txt = finalText.trim(), alts = altSentences();
+  finalText = ""; finalAlts = [];
+  if(txt) setTimeout(()=> reviewFrom(txt, alts), 120);
   else $('live').textContent = "";
 }
 
@@ -1734,7 +1748,7 @@ function curveSVG(pts, budget){
    Only when a row has no head or no amount do we ask the model, and the
    crew's learned phrases go with the question so it answers in their words. */
 let aiUsed = false;
-async function aiImprove(text, local){
+async function aiImprove(text, local, alts){
   const shaky = local.rows.some(r=>r.needCat || !r.amount);
   if(!shaky || !sb || !navigator.onLine) return local;
   const learned = [...LEARNED].slice(0,40).map(([phrase,code])=>({phrase,code}));
@@ -1742,7 +1756,7 @@ async function aiImprove(text, local){
   const bail = setTimeout(()=>ctrl.abort(), 7000);
   try{
     const { data, error } = await sb.functions.invoke('parse', {
-      body: { text, cats: CATS.map(c=>c.k), learned },
+      body: { text, alts: alts || [], cats: CATS.map(c=>c.k), learned },
       signal: ctrl.signal
     });
     clearTimeout(bail);
@@ -1757,11 +1771,11 @@ async function aiImprove(text, local){
     return { date: local.date, rows, conf: 0.9, raw: local.raw };
   }catch(_){ clearTimeout(bail); return local; }
 }
-async function reviewFrom(text){
+async function reviewFrom(text, alts){
   const local = parseAll(text);
   aiUsed = false;
   openReview(local);                      /* show at once, never make him wait */
-  const better = await aiImprove(text, local);
+  const better = await aiImprove(text, local, alts);
   if(better !== local && !$('reviewCard').classList.contains('hidden')){
     drafts = better.rows; renderRows();
     const b = $('confBadge');

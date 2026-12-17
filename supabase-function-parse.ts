@@ -47,7 +47,7 @@ const SCHEMA = {
   required: ["rows"],
 };
 
-function prompt(text: string, cats: string[], learned: { phrase: string; code: string }[]) {
+function prompt(text: string, cats: string[], learned: { phrase: string; code: string }[], alts: string[]) {
   const examples = learned.slice(0, 40).map((l) => `"${l.phrase}" -> ${l.code}`).join("\n");
   return `A foreman on a house construction site in Pakistan spoke this expense note.
 He mixes Urdu, Roman Urdu and English, speaks in full sentences, and often reports
@@ -64,6 +64,10 @@ Rules:
 - if an expense has no amount, still return the row with amount 0
 - return ONLY rows he actually said. Never invent an expense.
 ${examples ? `\nThis crew's own words, learned from past corrections:\n${examples}\n` : ""}
+${alts.length ? `\nSpeech recognition was unsure. Its best guess is the note below, but these are
+the other things it thought it heard. A word that looks wrong in the note may be right
+in one of these. Use whichever reading makes sense for a building site.
+${alts.map((a, i) => `guess ${i + 2}: "${a}"`).join("\n")}\n` : ""}
 Note: "${text}"`;
 }
 
@@ -71,7 +75,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
     if (!KEY) return new Response(JSON.stringify({ rows: [], error: "no key" }), { headers: { ...CORS, "Content-Type": "application/json" } });
-    const { text, cats, learned } = await req.json();
+    const { text, cats, learned, alts } = await req.json();
     if (!text || !Array.isArray(cats) || !cats.length) {
       return new Response(JSON.stringify({ rows: [] }), { headers: { ...CORS, "Content-Type": "application/json" } });
     }
@@ -82,7 +86,16 @@ Deno.serve(async (req) => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt(String(text).slice(0, 2000), cats, learned ?? []) }] }],
+          contents: [{
+            parts: [{
+              text: prompt(
+                String(text).slice(0, 2000),
+                cats,
+                learned ?? [],
+                (Array.isArray(alts) ? alts : []).slice(0, 3).map((a: string) => String(a).slice(0, 2000)),
+              ),
+            }],
+          }],
           generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: SCHEMA },
         }),
       },
