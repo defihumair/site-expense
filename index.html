@@ -583,7 +583,7 @@ const T = {
     type:"Type it", photo:"Add bill", readIt:"Read it",
     review:"Check before saving", date:"Date", qty:"Qty", rate:"Rate", amt:"Amount", item:"Detail",
     save:"Save", discardBtn:"Discard", addRow:"One more row", total:"Total",
-    high:"Looks clear", low:"Check this", needAmt:"Put an amount in first",
+    high:"Looks clear", low:"Check this", aiChecked:"Read again, carefully", needAmt:"Put an amount in first",
     saved:(n,a)=> n+(n>1?" entries saved":" entry saved")+" · PKR "+a,
     todayIs:"Today,", nothingYet:"Nothing recorded yet", todayEntries:"Today’s entries",
     siteTotal:"Site total", perSqft:"per sq ft", ofBudget:"of budget",
@@ -638,7 +638,7 @@ const T = {
     type:"لکھیں", photo:"بل لگائیں", readIt:"پڑھیں",
     review:"محفوظ سے پہلے دیکھ لیں", date:"تاریخ", qty:"تعداد", rate:"ریٹ", amt:"رقم", item:"تفصیل",
     save:"محفوظ", discardBtn:"منسوخ", addRow:"ایک اور سطر", total:"کل",
-    high:"واضح ہے", low:"دیکھ لیں", needAmt:"پہلے رقم درج کریں",
+    high:"واضح ہے", low:"دیکھ لیں", aiChecked:"دوبارہ غور سے پڑھا گیا", needAmt:"پہلے رقم درج کریں",
     saved:(n,a)=> n+" اندراج محفوظ · PKR "+a,
     todayIs:"آج،", nothingYet:"ابھی کوئی اندراج نہیں", todayEntries:"آج کے اندراجات",
     siteTotal:"سائٹ کل", perSqft:"فی مربع فٹ", ofBudget:"بجٹ کا",
@@ -1272,7 +1272,7 @@ function stopRec(){
   try{ rec && rec.stop(); }catch(_){}
   const txt = finalText.trim();
   finalText = "";
-  if(txt) setTimeout(()=> openReview(parseAll(txt)), 120);
+  if(txt) setTimeout(()=> reviewFrom(txt), 120);
   else $('live').textContent = "";
 }
 
@@ -1300,7 +1300,7 @@ $('photoInput').onchange = e=>{
 $('typeBtn').onclick = ()=> $('typeHolder').classList.toggle('hidden');
 $('typeGo').onclick = ()=>{
   const v=$('typeText').value.trim(); if(!v) return;
-  openReview(parseAll(v)); $('typeText').value='';
+  reviewFrom(v); $('typeText').value='';
 };
 
 /* =============== review =============== */
@@ -1727,6 +1727,47 @@ function curveSVG(pts, budget){
     '<text x="'+(W-R)+'" y="'+(H-8)+'" font-size="9" fill="var(--muted)" text-anchor="end">'+esc(last.x)+'</text>'+
     '<text x="'+(W-R)+'" y="'+Math.max(10, y(last.y)-7).toFixed(1)+'" font-size="11" font-family="var(--cond)"'+
       ' font-weight="700" fill="var(--ink)" text-anchor="end">'+fmt(last.y)+'</text></svg>';
+}
+
+/* ---- second opinion ----
+   The local parser always runs first: instant, free, works with no signal.
+   Only when a row has no head or no amount do we ask the model, and the
+   crew's learned phrases go with the question so it answers in their words. */
+let aiUsed = false;
+async function aiImprove(text, local){
+  const shaky = local.rows.some(r=>r.needCat || !r.amount);
+  if(!shaky || !sb || !navigator.onLine) return local;
+  const learned = [...LEARNED].slice(0,40).map(([phrase,code])=>({phrase,code}));
+  const ctrl = new AbortController();
+  const bail = setTimeout(()=>ctrl.abort(), 7000);
+  try{
+    const { data, error } = await sb.functions.invoke('parse', {
+      body: { text, cats: CATS.map(c=>c.k), learned },
+      signal: ctrl.signal
+    });
+    clearTimeout(bail);
+    if(error || !data || !Array.isArray(data.rows) || !data.rows.length) return local;
+    const rows = data.rows.map(r=>({
+      category: r.category, parsedCat: r.category, needCat: false,
+      item: r.item || '', vendor: r.vendor || '',
+      qty: r.qty ?? null, rate: r.unit_rate ?? null,
+      amount: r.amount ?? null, conf: 0.9, seg: text
+    }));
+    aiUsed = true;
+    return { date: local.date, rows, conf: 0.9, raw: local.raw };
+  }catch(_){ clearTimeout(bail); return local; }
+}
+async function reviewFrom(text){
+  const local = parseAll(text);
+  aiUsed = false;
+  openReview(local);                      /* show at once, never make him wait */
+  const better = await aiImprove(text, local);
+  if(better !== local && !$('reviewCard').classList.contains('hidden')){
+    drafts = better.rows; renderRows();
+    const b = $('confBadge');
+    b.className = 'flag flag-ok'; b.textContent = T[lang].aiChecked;
+    $('reviewTitle').textContent = drafts.length>1 ? T[lang].reviewN(drafts.length) : T[lang].review;
+  }
 }
 
 /* the daily report card: the day's rows, and the buttons that act on them */
