@@ -756,7 +756,7 @@ function keywordHits(raw){
     e.rx.lastIndex = 0;
     let m;
     while((m = e.rx.exec(t)) !== null){
-      hits.push({k:c.k, pos:m.index + (m[0].length - e.len), len:e.len});
+      hits.push({k:c.k, w:e.k, pos:m.index + (m[0].length - e.len), len:e.len});
       if(e.rx.lastIndex === m.index) e.rx.lastIndex++;
     }
   }
@@ -826,19 +826,26 @@ async function rememberCorrection(seg, wasCode, code){
 }
 
 function detectCategory(raw){
-  const hits = keywordHits(raw);
+  const hits = categoryHits(raw);
   if(!hits.length) return null;
-  /* the head the foreman said FIRST wins; a longer keyword only wins at the same spot */
+  /* the head the foreman said FIRST wins; a longer keyword only wins at the same spot,
+     and a counted container ("do trolley reti") is the unit, not the head */
   return hits[0].k;
 }
 const UNITWORD = /(?:^|[^\p{L}])(?:\d+|ek|do|teen|char|chaar|paanch|panch|chhe|che|saat|aath|nau|das)\s+$/iu;
+/* words that name a container or vehicle as often as a category: after a count
+   ("do trolley", "teen dumper") they are the unit of the NEXT material, not a head */
+const UNITHEAD = new Set(['trolley','troli','trali','truck','dumper','damper','suzuki','mazda',
+  'shehzore','shahzore','dala','bori','bag','bags','thela','gaari','gari','pheri','tractor']);
 function categoryHits(raw){
   const hits = keywordHits(raw), out=[];
   for(const h of hits){
     const p = out[out.length-1];
     if(p && h.pos < p.pos + p.len) continue;
     /* "do trolley", "char bori" — a count before the word makes it a unit */
-    if(p && UNITWORD.test((' '+raw.toLowerCase()+' ').slice(0, h.pos))) continue;
+    const counted = UNITWORD.test((' '+raw.toLowerCase()+' ').slice(0, h.pos));
+    if(counted && UNITHEAD.has(String(h.w||'').toLowerCase())) continue;
+    if(p && counted) continue;
     /* same head twice is a second expense only when a number sits between them */
     if(p && p.k === h.k && !/\d/.test((' '+raw.toLowerCase()+' ').slice(p.pos+p.len, h.pos))) continue;
     out.push(h);
@@ -976,9 +983,17 @@ function splitSegments(raw){
   }
   return merged.slice(0,20);
 }
+/* "15 ko", "12/01", "15 December" are days, not counts — keep them out of qty and amount */
+const DATEBITS = [
+  /\b\d{1,2}\s*(?:ko|tareekh|tarikh|tarik|tarek)\b/gi,
+  /\b\d{1,2}\s*[\/-]\s*\d{1,2}(?:\s*[\/-]\s*\d{2,4})?\b/g,
+  /\b\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/gi,
+  /\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{1,2}\b/gi
+];
+function stripDateBits(s){ let o=s; for(const rx of DATEBITS) o=o.replace(rx,' '); return o; }
 function parseSegment(seg){
   const norm = wordsToNumbers(seg);
-  const nums = (norm.match(/\d+(?:\.\d+)?/g)||[]).map(Number);
+  const nums = (stripDateBits(norm).match(/\d+(?:\.\d+)?/g)||[]).map(Number);
   const cat = detectCategory(seg) || detectCategory(norm) || learnedCategory(seg);
   let amount=null;
   const rm  = norm.match(/(\d+(?:\.\d+)?)\s*(rupay|rupaye|rupees|rupee|rs|pkr|روپے)/);
@@ -1991,13 +2006,27 @@ async function aiImprove(text, local, alts){
     clearTimeout(bail);
     if(error || !data || !Array.isArray(data.rows) || !data.rows.length) return local;
     const first = local.rows[0] || {};
-    const rows = data.rows.map(r=>({
-      category: r.category, parsedCat: r.category, needCat: false,
-      item: r.item || '', vendor: r.vendor || '',
-      qty: r.qty ?? null, rate: r.unit_rate ?? null,
-      amount: r.amount ?? null, conf: 0.9, seg: text,
-      date: first.date || null, askDay: !!first.askDay, lastWeek: !!first.lastWeek
-    }));
+    /* keep each row on the day it was spoken: match the model's row back to the
+       piece of speech it came from, and take that piece's day, not the first row's */
+    const marks = local.rows.map(r=>({ seg:String(r.seg||'').toLowerCase(),
+      date:r.date||null, askDay:!!r.askDay, lastWeek:!!r.lastWeek }));
+    const dayFor = (r, prev)=>{
+      const needles = [r.item, r.vendor, (r.amount!=null?String(r.amount):''), r.category]
+        .filter(Boolean).map(x=>String(x).toLowerCase()).filter(x=>x.length>2);
+      for(const m of marks) if(needles.some(n=>m.seg.includes(n))) return m;
+      return prev || first;
+    };
+    let prevMark = null;
+    const rows = data.rows.map(r=>{
+      const m = dayFor(r, prevMark); prevMark = m;
+      return {
+        category: r.category, parsedCat: r.category, needCat: false,
+        item: r.item || '', vendor: r.vendor || '',
+        qty: r.qty ?? null, rate: r.unit_rate ?? null,
+        amount: r.amount ?? null, conf: 0.9, seg: text,
+        date: m.date || null, askDay: !!m.askDay, lastWeek: !!m.lastWeek
+      };
+    });
     aiUsed = true;
     return { date: local.date, rows, conf: 0.9, raw: local.raw };
   }catch(_){ clearTimeout(bail); return local; }
