@@ -736,9 +736,17 @@ function wordsToNumbers(s){
   t = t.replace(/\b([2-9]0)\s+([1-9])(?![\d])/g,(m,a,b)=> ' ' + (+a + +b) + ' ');
   for(const g of MULT) for(const w of g.w)
     t = t.replace(new RegExp("(\\d+(?:\\.\\d+)?)\\s*"+w+"(?![\\p{L}])","gu"),(m,d)=>" "+Math.round(parseFloat(d)*g.m)+" ");
-  /* "6000 500" spoken as one amount */
-  t = t.replace(/\b(\d{3,})\s+(\d{1,3})\b/g,(m,a,b)=>{
-    const A=+a,B=+b; return (A%1000===0 && B<1000) ? (A+B) : m;
+  /* "chhe hazaar paanch sau" -> 6500: a round amount finished by a remainder.
+     But "bees hazaar DO mistri" is a new count, not a remainder, so a small
+     number, or one that counts the thing named right after it, is left alone. */
+  t = t.replace(/\b(\d{3,})\s+(\d{1,3})\b/g,(m,a,b,off,whole)=>{
+    const A=+a, B=+b;
+    if(!(A%1000===0 && B<1000)) return m;
+    if(B < 50 || B%10 !== 0) return m;
+    const tail = whole.slice(off+m.length, off+m.length+18);
+    const h = keywordHits(tail)[0];
+    if(h && h.pos <= 2) return m;
+    return ' '+(A+B)+' ';
   });
   return t.replace(/\s+/g," ").trim();
 }
@@ -832,6 +840,8 @@ function detectCategory(raw){
      and a counted container ("do trolley reti") is the unit, not the head */
   return hits[0].k;
 }
+const COUNTWORD = new Set(['ek','do','teen','char','chaar','paanch','panch','chhe','che','saat','aath','nau','das',
+  'one','two','three','four','five','six','seven','eight','nine','ten']);
 const UNITWORD = /(?:^|[^\p{L}])(?:\d+|ek|do|teen|char|chaar|paanch|panch|chhe|che|saat|aath|nau|das)\s+$/iu;
 /* words that name a container or vehicle as often as a category: after a count
    ("do trolley", "teen dumper") they are the unit of the NEXT material, not a head */
@@ -845,7 +855,6 @@ function categoryHits(raw){
     /* "do trolley", "char bori" — a count before the word makes it a unit */
     const counted = UNITWORD.test((' '+raw.toLowerCase()+' ').slice(0, h.pos));
     if(counted && UNITHEAD.has(String(h.w||'').toLowerCase())) continue;
-    if(p && counted) continue;
     /* same head twice is a second expense only when a number sits between them */
     if(p && p.k === h.k && !/\d/.test((' '+raw.toLowerCase()+' ').slice(p.pos+p.len, h.pos))) continue;
     out.push(h);
@@ -966,9 +975,18 @@ function splitSegments(raw){
       const cuts=[]; let last=0;
       for(let i=1;i<hits.length;i++){
         let p=hits[i].pos-1;
-        const before = raw.slice(last,p);
-        const nb = before.match(/(\d+(?:\.\d+)?|[a-zآ-ی]+)\s*$/i);
-        if(nb && /^\d/.test(nb[0].trim())) p -= nb[0].length;
+        /* "cement 20000 teen trolley reti 9000" — the count and its container
+           belong to the NEXT head, so step the cut back over them. A big number
+           is the previous amount and stays where it is. */
+        for(let g=0; g<3; g++){
+          const before = raw.slice(last,p);
+          const nb = before.match(/(\d+(?:\.\d+)?|[a-zA-Zآ-ی]+)\s*$/);
+          if(!nb) break;
+          const w = nb[1].toLowerCase();
+          const isNum = /^\d/.test(w);
+          if(UNITHEAD.has(w) || COUNTWORD.has(w) || (isNum && +w < 50)) p -= nb[0].length;
+          else break;
+        }
         if(p>last){ cuts.push(raw.slice(last,p).trim()); last=p; }
       }
       cuts.push(raw.slice(last).trim());
